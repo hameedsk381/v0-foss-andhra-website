@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { requireAdminSession } from "@/lib/auth/admin"
 import { prisma } from "@/lib/prisma"
 import { sendMemberWelcomeEmail } from "@/lib/email"
-import crypto from "crypto"
+import { issueResetToken } from "@/lib/member/password-reset"
 
 export const dynamic = "force-dynamic"
 
@@ -31,13 +31,8 @@ export async function POST(
       return NextResponse.json({ success: false, error: "Member not found" }, { status: 404 })
     }
 
-    const resetToken = crypto.randomBytes(32).toString("hex")
-    const resetTokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000)
-
-    await prisma.member.update({
-      where: { id: member.id },
-      data: { resetToken, resetTokenExpiry },
-    })
+    // Reuses a still-valid token so links in earlier emails keep working.
+    const resetToken = await issueResetToken(member.id)
 
     const result = await sendMemberWelcomeEmail(member.email, {
       name: member.name,
@@ -55,7 +50,7 @@ export async function POST(
 
     return NextResponse.json({
       success: true,
-      message: `Welcome email with a fresh set-password link sent to ${member.email}`,
+      message: `Welcome email with a set-password link sent to ${member.email}`,
     })
   } catch (error) {
     console.error("Error resending welcome email:", error)

@@ -1097,3 +1097,28 @@ export async function sendTicketConfirmationEmail(to: string, orderData: {
     return { success: false, error }
   }
 }
+
+// Send a set/reset-password link (forgot password, or an expired onboarding link)
+export async function sendPasswordResetEmail(to: string, data: { name: string; token: string }) {
+  const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3002'
+  const link = `${baseUrl}/set-password?token=${data.token}`
+  const safeName = data.name.replace(/[<>&"]/g, '')
+  return sendEmail({
+    to,
+    subject: 'Set your FOSS Andhra password',
+    html: `
+      <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto;">
+        <div style="background: #015ba7; color: #fff; padding: 20px; text-align: center;"><h1 style="margin:0;font-size:22px;">Set Your Password</h1></div>
+        <div style="background: #f9f9f9; padding: 30px;">
+          <p>Hello ${safeName},</p>
+          <p>We received a request to set a password for your FOSS Andhra member account. Click the button below to choose a new password.</p>
+          <p style="text-align:center;"><a href="${link}" style="display:inline-block;padding:14px 32px;background:#015ba7;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold;">Set Password</a></p>
+          <p style="font-size:13px;color:#666;">This link is valid for 24 hours. If the button doesn't work, copy this URL into your browser:</p>
+          <p style="font-size:12px;color:#666;word-break:break-all;">${link}</p>
+          <p style="font-size:13px;color:#666;">If you didn't ask for this, you can ignore this email; your password won't change.</p>
+          <p>Best regards,<br><strong>FOSS Andhra Team</strong></p>
+        </div>
+      </div>
+    `,
+  })
+}

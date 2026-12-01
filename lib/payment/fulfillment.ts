@@ -446,19 +446,9 @@ export async function completeMembershipPayment(input: CompleteMembershipPayment
           // 30/7-day nudges fire again ahead of the new expiry date.
           renewal30ReminderSentAt: null,
           renewal7ReminderSentAt: null,
-          ...(resetToken && resetTokenExpiry
-            ? {
-                resetToken,
-                resetTokenExpiry,
-                password: generatedPasswordHash,
-              }
-            : {}),
-          ...(verifyToken && verifyTokenExpiry
-            ? {
-                verifyToken,
-                verifyTokenExpiry,
-              }
-            : {}),
+          // Tokens are never overwritten here: the client verifyPayment call and the
+          // Razorpay webhook can run together, and replacing a token would break the
+          // link in an email that was already sent. They are claimed below instead.
         },
         create: {
           name,
@@ -499,11 +489,33 @@ export async function completeMembershipPayment(input: CompleteMembershipPayment
     throw new Error("Unable to activate membership")
   }
 
-  // Only send the welcome/verification emails if THIS call's tokens are the
-  // ones currently persisted. The client-side `verifyPayment` and the Razorpay
-  // webhook can race; the final writer wins, and only that call emails (so the
-  // user never gets a stale, invalid reset/verify link).
-  if (resetToken && member.resetToken === resetToken) {
+  // Exactly one concurrent call emails each link, and the emailed token is never
+  // replaced afterwards. The call that created the member owns the tokens it wrote.
+  // For an existing member, a token is only set when none is still valid, using an
+  // atomic conditional update so two racing calls cannot both claim it.
+  let sendWelcome = Boolean(resetToken && member.resetToken === resetToken)
+  if (resetToken && resetTokenExpiry && !sendWelcome) {
+    const claimed = await prisma.member.updateMany({
+      where: { email, OR: [{ resetToken: null }, { resetTokenExpiry: null }, { resetTokenExpiry: { lt: new Date() } }] },
+      data: { resetToken, resetTokenExpiry, password: generatedPasswordHash },
+    })
+    sendWelcome = claimed.count === 1
+  }
+
+  let sendVerify = Boolean(verifyToken && member.verifyToken === verifyToken)
+  if (verifyToken && verifyTokenExpiry && !sendVerify) {
+    const claimed = await prisma.member.updateMany({
+      where: {
+        email,
+        emailVerified: null,
+        OR: [{ verifyToken: null }, { verifyTokenExpiry: null }, { verifyTokenExpiry: { lt: new Date() } }],
+      },
+      data: { verifyToken, verifyTokenExpiry },
+    })
+    sendVerify = claimed.count === 1
+  }
+
+  if (resetToken && sendWelcome) {
     try {
       await sendMemberWelcomeEmail(email, {
         name,
@@ -516,7 +528,7 @@ export async function completeMembershipPayment(input: CompleteMembershipPayment
     }
   }
 
-  if (verifyToken && member.verifyToken === verifyToken) {
+  if (verifyToken && sendVerify) {
     try {
       await sendVerificationEmail(email, { name, token: verifyToken })
     } catch (emailError) {

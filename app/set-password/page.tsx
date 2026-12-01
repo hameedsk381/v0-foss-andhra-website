@@ -11,6 +11,7 @@ import { Eye, EyeOff, Loader2 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 
 import { Suspense } from "react"
+import Link from "next/link"
 
 function SetPasswordForm() {
     const searchParams = useSearchParams()
@@ -23,6 +24,7 @@ function SetPasswordForm() {
     const [showPassword, setShowPassword] = useState(false)
     const [isLoading, setIsLoading] = useState(false)
     const [success, setSuccess] = useState(false)
+    const [expired, setExpired] = useState(false)
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -69,6 +71,7 @@ function SetPasswordForm() {
                     router.push("/login")
                 }, 2000)
             } else {
+                if ("expired" in result && result.expired) setExpired(true)
                 toast({
                     title: "Error",
                     description: result.error || "Failed to set password.",
@@ -116,9 +119,16 @@ function SetPasswordForm() {
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    {!token ? (
-                        <div className="text-center text-red-500 p-4 bg-red-50 rounded">
-                            Invalid or missing token. Please check your email link.
+                    {!token || expired ? (
+                        <div className="space-y-3 rounded bg-red-50 p-4 text-center text-red-600">
+                            <p>
+                                {expired
+                                    ? "This link is invalid or has expired. Links are valid for 24 hours."
+                                    : "Invalid or missing token. Please check your email link."}
+                            </p>
+                            <Link href="/forgot-password" className="inline-block font-medium text-primary underline">
+                                Email me a new link
+                            </Link>
                         </div>
                     ) : (
                         <form onSubmit={handleSubmit} className="space-y-4">

@@ -24,7 +24,14 @@ export async function setPassword(token: string, password: string) {
         })
 
         if (!member) {
-            return { success: false, error: "Invalid or expired token" }
+            return {
+                success: false,
+                expired: true,
+                error: "This link is invalid or has expired. Request a new one below.",
+            }
+        }
+        if (member.status === "suspended") {
+            return { success: false, error: "This account is suspended. Please contact office@fossap.in." }
         }
 
         // Hash new password
@@ -38,7 +45,8 @@ export async function setPassword(token: string, password: string) {
                 password: hashedPassword,
                 resetToken: null,
                 resetTokenExpiry: null,
-                status: "active", // Ensure account is active
+                // Activate accounts awaiting their first password; never change other states
+                ...(member.status === "pending" ? { status: "active" } : {}),
                 emailVerified: member.emailVerified ?? new Date(),
             },
         })

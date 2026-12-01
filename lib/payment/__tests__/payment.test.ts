@@ -14,6 +14,7 @@ vi.mock("@/lib/prisma", () => ({
       findFirst: vi.fn(),
       findUnique: vi.fn(),
       upsert: vi.fn(),
+      updateMany: vi.fn().mockResolvedValue({ count: 0 }),
     },
     paymentLog: {
       create: vi.fn().mockResolvedValue({}),
@@ -354,9 +355,9 @@ describe("completeMembershipPayment", () => {
     expect(vi.mocked(sendVerificationEmail)).not.toHaveBeenCalled()
   })
 
-  it("skips emails when a concurrent request overwrote the tokens (last writer wins)", async () => {
-    // Simulate the webhook finishing after the client verify call: the stored
-    // token belongs to the other request, so only that one should email.
+  it("does not email or replace tokens when a concurrent request already issued them", async () => {
+    // The webhook and the client verify call raced: the other request created the
+    // member and emailed its (still valid) links, so this one must not overwrite them.
     vi.mocked(prisma.member.upsert).mockResolvedValueOnce({
       membershipId: "FOSS_OTHER",
       resetToken: "other-token",
@@ -367,6 +368,39 @@ describe("completeMembershipPayment", () => {
 
     expect(vi.mocked(sendMemberWelcomeEmail)).not.toHaveBeenCalled()
     expect(vi.mocked(sendVerificationEmail)).not.toHaveBeenCalled()
+    // Tokens are only ever set where none is still valid
+    for (const call of vi.mocked(prisma.member.updateMany).mock.calls) {
+      expect(JSON.stringify(call[0].where)).toMatch(/(reset|verify)TokenExpiry/)
+    }
+    const upsertCall = vi.mocked(prisma.member.upsert).mock.calls.at(-1)![0]
+    expect(upsertCall.update.resetToken).toBeUndefined()
+    expect(upsertCall.update.verifyToken).toBeUndefined()
+  })
+
+  it("claims and emails a set-password link for an existing member without a valid one", async () => {
+    vi.mocked(prisma.member.findUnique).mockResolvedValueOnce({
+      id: "mem_2",
+      email: "alice@example.com",
+      membershipId: "FOSS_OLD",
+      expiryDate: new Date(),
+      password: null,
+      emailVerified: new Date(),
+    } as any)
+    vi.mocked(prisma.member.upsert).mockResolvedValueOnce({
+      membershipId: "FOSS_OLD",
+      resetToken: null,
+      verifyToken: null,
+    } as any)
+    vi.mocked(prisma.member.updateMany).mockResolvedValueOnce({ count: 1 } as any)
+
+    await completeMembershipPayment(baseInput)
+
+    const claim = vi.mocked(prisma.member.updateMany).mock.calls[0][0] as any
+    expect(claim.data.resetToken).toHaveLength(64)
+    expect(vi.mocked(sendMemberWelcomeEmail)).toHaveBeenCalledWith(
+      "alice@example.com",
+      expect.objectContaining({ resetToken: claim.data.resetToken }),
+    )
   })
 
   it("sets expiry date ~12 months from now for a new member", async () => {
