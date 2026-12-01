@@ -29,25 +29,28 @@ export default async function MemberLayout({
 
   // Revoke access for suspended members based on the authoritative DB status
   // (the JWT `status` is only captured at login and can go stale mid-session).
-  const memberStatus = await prisma.member
+  const member = await prisma.member
     .findUnique({
       where: { id: (session.user as any).id },
-      select: { status: true },
+      select: { status: true, email: true },
     })
-    .then((member) => member?.status)
     .catch(() => undefined)
 
-  if (memberStatus === "suspended") {
+  if (member?.status === "suspended") {
     redirect("/login")
   }
 
+  const mentor = member?.email ? await prisma.mentorProfile.findFirst({
+    where: { email: { equals: member.email.trim(), mode: "insensitive" }, status: "approved" },
+    select: { id: true },
+  }).catch(() => null) : null
+
   return (
-    <div className="flex min-h-screen bg-gray-50 dark:bg-gray-900">
-      <div className="print:hidden">
-        <MemberResponsiveSidebar />
+    <div className="min-h-screen bg-background lg:flex">
+      <div className="sticky top-0 z-30 lg:static lg:w-64 lg:shrink-0 print:hidden">
+        <MemberResponsiveSidebar isMentor={!!mentor} />
       </div>
-      {/* Main Content */}
-      <main className="flex-1 lg:ml-64 overflow-auto print:ml-0">
+      <main className="min-w-0 flex-1">
         <div className="p-3 lg:p-6">{children}</div>
       </main>
     </div>

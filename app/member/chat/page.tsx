@@ -458,7 +458,7 @@ export default function MemberChatPage() {
     <div className="flex h-[calc(100dvh-5rem)] min-h-0 overflow-hidden rounded-xl border bg-card lg:h-[calc(100dvh-3rem)]">
       {/* Conversation navigation */}
       <aside className={cn("w-full shrink-0 flex-col border-r bg-background text-foreground md:flex md:w-72", activeId ? "hidden" : "flex")}>
-        <div className="flex min-h-16 items-center justify-between gap-2 border-b border-border px-4 pl-14 lg:pl-4">
+        <div className="flex min-h-16 items-center justify-between gap-2 border-b border-border px-4">
           <h1 className="text-lg font-semibold">Member chat</h1>
           <Button size="icon" variant="ghost" className="h-11 w-11 hover:bg-muted hover:text-foreground" onClick={() => setDmOpen(true)} aria-label="New direct message">
             <MessageSquarePlus className="h-5 w-5" />
@@ -507,7 +507,7 @@ export default function MemberChatPage() {
           </div>
         ) : (
           <>
-            <header className="flex min-h-16 shrink-0 items-center gap-2 border-b px-3 pl-14 md:px-5">
+            <header className="flex min-h-16 shrink-0 items-center gap-2 border-b px-3 md:px-5">
               <Button size="icon" variant="ghost" className="md:hidden" onClick={() => selectChat(null)} aria-label="Back to chats">
                 <ArrowLeft className="h-4 w-4" />
               </Button>

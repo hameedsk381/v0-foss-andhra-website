@@ -102,9 +102,9 @@ export default function MemberDashboard() {
 
   return (
     <div className="space-y-3 sm:space-y-4">
-      <div className="rounded-lg bg-white p-3 shadow-sm sm:p-4">
-        <h1 className="text-lg font-bold text-gray-900 sm:text-2xl">Welcome back, {session?.user?.name}!</h1>
-        <p className="mt-1 text-xs text-gray-600 sm:text-sm">Here&apos;s what&apos;s happening with your membership</p>
+      <div className="rounded-lg border bg-card p-3 sm:p-4">
+        <h1 className="text-lg font-semibold text-foreground sm:text-2xl">Welcome back, {session?.user?.name}!</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Here&apos;s what&apos;s happening with your membership</p>
       </div>
 
       {member?.status === "active" && daysUntilExpiry < 30 && (
@@ -189,25 +189,16 @@ export default function MemberDashboard() {
           <CardTitle className="text-sm sm:text-base">Quick Actions</CardTitle>
         </CardHeader>
         <CardContent className="px-3 pt-2 sm:px-6">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            <Link href="/member/membership">
-              <Button className="h-9 w-full text-xs sm:h-10 sm:text-sm" variant="outline">
-                <CreditCard className="mr-1 h-3 w-3 shrink-0 sm:mr-2 sm:h-4 sm:w-4" />
-                <span className="truncate">View Membership Card</span>
-              </Button>
-            </Link>
-            <Link href="/member/profile">
-              <Button className="h-9 w-full text-xs sm:h-10 sm:text-sm" variant="outline">
-                <TrendingUp className="mr-1 h-3 w-3 shrink-0 sm:mr-2 sm:h-4 sm:w-4" />
-                <span className="truncate">Update Profile</span>
-              </Button>
-            </Link>
-            <Link href="/events">
-              <Button className="h-9 w-full text-xs sm:h-10 sm:text-sm" variant="outline">
-                <Calendar className="mr-1 h-3 w-3 shrink-0 sm:mr-2 sm:h-4 sm:w-4" />
-                <span className="truncate">Browse Events</span>
-              </Button>
-            </Link>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            <Button asChild className="h-11 w-full" variant="outline">
+              <Link href="/member/membership"><CreditCard className="mr-2 h-4 w-4 shrink-0" /> Membership card</Link>
+            </Button>
+            <Button asChild className="h-11 w-full" variant="outline">
+              <Link href="/member/profile"><TrendingUp className="mr-2 h-4 w-4 shrink-0" /> Update Profile</Link>
+            </Button>
+            <Button asChild className="h-11 w-full" variant="outline">
+              <Link href="/events"><Calendar className="mr-2 h-4 w-4 shrink-0" /> Browse Events</Link>
+            </Button>
             <ChangePasswordModal />
           </div>
         </CardContent>

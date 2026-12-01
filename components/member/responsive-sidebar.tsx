@@ -18,6 +18,7 @@ import {
   Briefcase,
   GraduationCap,
   MessagesSquare,
+  UsersRound,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -37,12 +38,21 @@ const navItems = [
   { href: "/member/settings", label: "Settings", icon: Settings },
 ]
 
-export function MemberResponsiveSidebar() {
+const mentorItem = { href: "/member/internships/mentor", label: "Mentor Workspace", icon: UsersRound }
+
+export function MemberResponsiveSidebar({ isMentor = false }: { isMentor?: boolean }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const pathname = usePathname()
   const { data: session } = useSession()
   const [unread, setUnread] = useState(0)
   const [chatUnread, setChatUnread] = useState(0)
+  const items = isMentor
+    ? navItems.flatMap((item) => item.href === "/member/internships" ? [item, mentorItem] : [item])
+    : navItems
+  const activeHref = items.reduce((active, item) => {
+    const matches = pathname === item.href || (item.href !== "/member" && pathname.startsWith(`${item.href}/`))
+    return matches && item.href.length > active.length ? item.href : active
+  }, "")
 
   // Unread badges for Notifications and Chat; refreshed on navigation and every 30s.
   useEffect(() => {
@@ -89,12 +99,15 @@ export function MemberResponsiveSidebar() {
   return (
     <>
       {/* Mobile Menu Button */}
-      <div className="lg:hidden fixed top-4 left-4 z-50">
+      <div className="flex h-14 items-center gap-3 border-b bg-card px-3 lg:hidden">
         <Button
           variant="outline"
           size="icon"
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          className="bg-white shadow-lg"
+          className="h-11 w-11"
+          aria-label={isMobileMenuOpen ? "Close member menu" : "Open member menu"}
+          aria-expanded={isMobileMenuOpen}
+          aria-controls="member-navigation"
         >
           {isMobileMenuOpen ? (
             <X className="h-5 w-5" />
@@ -102,49 +115,55 @@ export function MemberResponsiveSidebar() {
             <Menu className="h-5 w-5" />
           )}
         </Button>
+        <span className="font-semibold text-primary">Member Portal</span>
       </div>
 
       {/* Mobile Overlay */}
       {isMobileMenuOpen && (
-        <div
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label="Close member menu"
+          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
           onClick={() => setIsMobileMenuOpen(false)}
         />
       )}
 
       {/* Sidebar */}
       <aside
+        id="member-navigation"
         className={cn(
-          "fixed lg:static inset-y-0 left-0 z-40 bg-white dark:bg-gray-900 shadow-lg flex flex-col transition-transform duration-300 lg:translate-x-0 border-r",
-          isMobileMenuOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+          "fixed inset-y-0 left-0 z-50 flex h-dvh w-64 flex-col border-r bg-card motion-safe:transition-transform motion-safe:duration-300 lg:sticky lg:top-0 lg:visible lg:translate-x-0",
+          isMobileMenuOpen ? "translate-x-0" : "invisible -translate-x-full"
         )}
-        style={{ width: "256px" }}
       >
         {/* Header */}
-        <div className="p-4 border-b">
-          <h1 className="text-lg font-bold text-primary">Member Portal</h1>
-          <p className="text-xs text-gray-600 dark:text-gray-400">
-            FOSS Andhra
-          </p>
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b p-4">
+          <div>
+            <p className="text-lg font-semibold text-primary">Member Portal</p>
+            <p className="text-xs text-muted-foreground">FOSS Andhra</p>
+          </div>
+          <Button type="button" variant="ghost" size="icon" aria-label="Close navigation" className="h-11 w-11 lg:hidden" onClick={() => setIsMobileMenuOpen(false)}>
+            <X className="h-5 w-5" />
+          </Button>
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 px-3 py-4 space-y-1">
-          {navItems.map((item) => {
+        <nav aria-label="Member portal" className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-4">
+          {items.map((item) => {
             const Icon = item.icon
-            const isActive =
-              pathname === item.href ||
-              (item.href !== "/member" && pathname.startsWith(item.href))
+            const isActive = activeHref === item.href
 
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={isActive ? "page" : undefined}
                 className={cn(
                   "flex items-center gap-3 px-4 py-3 rounded-lg transition-colors",
                   isActive
                     ? "bg-primary/10 text-primary font-medium"
-                    : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 )}
               >
                 <Icon className="h-5 w-5" />
@@ -160,14 +179,14 @@ export function MemberResponsiveSidebar() {
         </nav>
 
         {/* User Section */}
-        <div className="p-4 border-t">
+        <div className="shrink-0 border-t p-4">
           <div className="flex items-center gap-3 mb-3">
             <div className="w-10 h-10 bg-primary/20 rounded-full flex items-center justify-center">
               <User className="h-5 w-5 text-primary" />
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium truncate">{session?.user?.name}</p>
-              <p className="text-xs text-gray-500 truncate">{session?.user?.email}</p>
+              <p className="truncate text-xs text-muted-foreground">{session?.user?.email}</p>
             </div>
           </div>
           <Button
