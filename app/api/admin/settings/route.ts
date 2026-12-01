@@ -16,7 +16,7 @@ function buildSecretMeta(settings: Record<string, string>) {
 
 export async function GET() {
   try {
-    const authError = await requireAdminAccess(["viewer", "editor", "admin"])
+    const authError = await requireAdminAccess(["admin"])
     if (authError) return authError
 
     const settingsRows = await prisma.settings.findMany()

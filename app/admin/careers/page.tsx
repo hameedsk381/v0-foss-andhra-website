@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { useToast } from "@/hooks/use-toast"
+import { useAdminPermissions } from "@/components/admin/permissions"
 import {
   APPLICATION_STATUSES,
   OPENING_STATUSES,
@@ -53,7 +54,7 @@ interface Application {
   adminNotes: string | null
   interviewAt: string | null
   offerRef: string | null
-  offerToken: string | null
+  offerToken?: string | null
   startDate: string | null
   endDate: string | null
   offerAcceptedAt: string | null
@@ -82,6 +83,7 @@ const emptyForm = {
 const safeHref = (url: string | null) => (url && /^https?:\/\//i.test(url) ? url : undefined)
 
 export default function CareersAdminPage() {
+  const { canEdit, canDelete } = useAdminPermissions()
   const { toast } = useToast()
   const [openings, setOpenings] = useState<Opening[]>([])
   const [applications, setApplications] = useState<Application[]>([])
@@ -287,11 +289,11 @@ export default function CareersAdminPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Careers</h1>
-          <p className="text-muted-foreground">Manage openings, internships and applications</p>
+          <p className="text-muted-foreground">{canEdit ? "Manage openings, internships and applications" : "View openings and applications"}</p>
         </div>
-        <Button onClick={openNew}>
+        {canEdit && <Button onClick={openNew}>
           <Plus className="mr-2 h-4 w-4" /> New opening
-        </Button>
+        </Button>}
       </div>
 
       <Tabs defaultValue="openings">
@@ -304,7 +306,7 @@ export default function CareersAdminPage() {
           {loading ? (
             <p className="py-8 text-center text-gray-500">Loading...</p>
           ) : openings.length === 0 ? (
-            <p className="py-8 text-center text-gray-500">No openings yet. Create the first one.</p>
+            <p className="py-8 text-center text-muted-foreground">No openings yet.</p>
           ) : (
             openings.map((o) => (
               <Card key={o.id}>
@@ -320,14 +322,14 @@ export default function CareersAdminPage() {
                       /careers/{o.slug} · {o._count?.CareerApplication ?? 0} application(s)
                     </p>
                   </div>
-                  <div className="flex shrink-0 gap-2">
+                  {canEdit && <div className="flex shrink-0 gap-2">
                     <Button variant="outline" size="sm" onClick={() => openEdit(o)} title="Edit">
                       <Edit className="h-4 w-4" />
                     </Button>
-                    <Button variant="outline" size="sm" className="text-red-600" onClick={() => removeOpening(o)} title="Delete">
+                    {canDelete && <Button variant="outline" size="sm" className="text-destructive" onClick={() => removeOpening(o)} title="Delete">
                       <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
+                    </Button>}
+                  </div>}
                 </CardContent>
               </Card>
             ))
@@ -351,7 +353,7 @@ export default function CareersAdminPage() {
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Select value={a.status} onValueChange={(v) => setApplicationStatus(a, v)}>
+                    {canEdit ? <Select value={a.status} onValueChange={(v) => setApplicationStatus(a, v)}>
                       <SelectTrigger className="w-[140px]">
                         <SelectValue />
                       </SelectTrigger>
@@ -362,7 +364,7 @@ export default function CareersAdminPage() {
                           </SelectItem>
                         ))}
                       </SelectContent>
-                    </Select>
+                    </Select> : <Badge variant="outline">{a.status}</Badge>}
                     <Button variant="outline" size="sm" onClick={() => openViewer(a)}>
                       View
                     </Button>
@@ -548,7 +550,7 @@ export default function CareersAdminPage() {
                   </div>
                 )}
               </div>
-              {(!viewing.CareerOpening || viewing.CareerOpening.type === "internship") && (
+              {canEdit && (!viewing.CareerOpening || viewing.CareerOpening.type === "internship") && (
                 <div className="space-y-2 rounded-lg border bg-muted/30 p-3 text-sm">
                   <h3 className="font-semibold">Change internship type</h3>
                   {internshipLocked ? (
@@ -589,7 +591,7 @@ export default function CareersAdminPage() {
                       : "awaiting acceptance"}
                   </p>
                 )}
-                <div className="flex flex-wrap gap-2">
+                {canEdit && <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="outline" onClick={() => setHrForm(hrForm === "interview" ? null : "interview")}>
                     Invite to interview
                   </Button>
@@ -626,9 +628,9 @@ export default function CareersAdminPage() {
                   >
                     Reject &amp; email
                   </Button>
-                </div>
+                </div>}
 
-                {hrForm === "interview" && (
+                {canEdit && hrForm === "interview" && (
                   <div className="space-y-2 border-t pt-3">
                     <Label htmlFor="iv-at">Interview date and time (at Yesj Centre for Excellence, Vijayawada)</Label>
                     <Input id="iv-at" type="datetime-local" value={interviewAt} onChange={(e) => setInterviewAt(e.target.value)} />
@@ -654,7 +656,7 @@ export default function CareersAdminPage() {
                   </div>
                 )}
 
-                {hrForm === "offer" && (
+                {canEdit && hrForm === "offer" && (
                   <div className="space-y-2 border-t pt-3">
                     <Label htmlFor="of-start">
                       Start date{!viewing.CareerOpening || viewing.CareerOpening.type === "internship"
@@ -686,10 +688,10 @@ export default function CareersAdminPage() {
                   </div>
                 )}
               </div>
-              <DialogFooter className="sm:justify-between">
-                <Button variant="outline" className="text-red-600" disabled={movingInternship} onClick={() => removeApplication(viewing)}>
+              {canEdit && <DialogFooter className={canDelete ? "sm:justify-between" : undefined}>
+                {canDelete && <Button variant="outline" className="text-destructive" disabled={movingInternship} onClick={() => removeApplication(viewing)}>
                   <Trash2 className="mr-2 h-4 w-4" /> Delete
-                </Button>
+                </Button>}
                 <Select value={viewing.status} onValueChange={(v) => setApplicationStatus(viewing, v)} disabled={movingInternship}>
                   <SelectTrigger className="w-[160px]">
                     <SelectValue />
@@ -702,7 +704,7 @@ export default function CareersAdminPage() {
                     ))}
                   </SelectContent>
                 </Select>
-              </DialogFooter>
+              </DialogFooter>}
             </>
           )}
         </DialogContent>

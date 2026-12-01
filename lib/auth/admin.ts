@@ -19,6 +19,19 @@ function isAdminUser(session: Session): boolean {
   return (session.user as any)?.userType === "admin"
 }
 
+export async function refreshAdminSession(session: Session | null): Promise<Session | null> {
+  if (!session?.user || !isAdminUser(session) || !session.user.id) return null
+  const admin = await prisma.admin.findUnique({
+    where: { id: session.user.id },
+    select: { id: true, name: true, email: true, role: true },
+  })
+  if (!admin || !ADMIN_ROLES.has(admin.role.toLowerCase() as AdminRole)) return null
+  return {
+    ...session,
+    user: { ...session.user, ...admin, role: admin.role.toLowerCase(), userType: "admin" },
+  }
+}
+
 export function ensureAdminAccess(session: Session | null, allowedRoles: AdminRole[]) {
   if (!session || !session.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
@@ -72,7 +85,8 @@ export async function requireAdminSession(allowedRoles: AdminRole[]) {
     return { session, authError: null }
   }
 
-  const session = await getServerSession(authOptions)
+  const tokenSession = await getServerSession(authOptions)
+  const session = tokenSession && isAdminUser(tokenSession) ? await refreshAdminSession(tokenSession) : tokenSession
   const authError = ensureAdminAccess(session, allowedRoles)
   return { session, authError }
 }

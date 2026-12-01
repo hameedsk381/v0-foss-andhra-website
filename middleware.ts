@@ -3,8 +3,6 @@ import type { NextRequest } from "next/server"
 import { NextResponse } from "next/server"
 
 const ADMIN_ROLES = new Set(["admin", "editor", "viewer"])
-const MUTATION_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"])
-const ADMIN_ONLY_API_PREFIXES = ["/api/admin/settings", "/api/admin/newsletter/send"]
 
 // Edge-runtime check of CONTENT_API_KEY (Web Crypto; compares SHA-256 digests without early exit).
 async function hasValidApiKey(req: NextRequest): Promise<boolean> {
@@ -47,7 +45,6 @@ export default async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET })
   const isAuthenticated = !!token
-  const role = getRole(token)
   const userType = (token as any)?.userType
 
   if (pathname === "/admin/login") {
@@ -72,14 +69,7 @@ export default async function middleware(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    if (ADMIN_ONLY_API_PREFIXES.some((prefix) => pathname.startsWith(prefix)) && role !== "admin") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-    }
-
-    if (MUTATION_METHODS.has(req.method) && role === "viewer") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-    }
-
+    // Route handlers check the current database role.
     return NextResponse.next()
   }
 

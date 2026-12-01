@@ -14,6 +14,7 @@ import { DataTable, Column } from "@/components/admin/data-table"
 import { BulkActions } from "@/components/admin/bulk-actions"
 import { exportToCSV } from "@/components/admin/export-utils"
 import { useToast } from "@/hooks/use-toast"
+import { useAdminPermissions } from "@/components/admin/permissions"
 import { format } from "date-fns"
 
 interface Member {
@@ -33,6 +34,7 @@ interface Member {
 }
 
 export default function MembersManagement() {
+  const { canEdit, canDelete } = useAdminPermissions()
   const [filter, setFilter] = useState("all")
   const [membershipTypeFilter, setMembershipTypeFilter] = useState("all")
   const [members, setMembers] = useState<Member[]>([])
@@ -141,14 +143,10 @@ export default function MembersManagement() {
     try {
       const method = editingMember ? "PUT" : "POST"
 
-      const body: any = { ...memberForm }
-      if (editingMember) {
-        body.id = editingMember.id
-        // Ensure dates are properly formatted if needed, or rely on API parsing
-        if (memberForm.expiryDate) {
-          body.expiryDate = new Date(memberForm.expiryDate).toISOString()
-        }
-      }
+      const { email, expiryDate, ...fields } = memberForm
+      const body = editingMember
+        ? { ...fields, id: editingMember.id, expiryDate: expiryDate ? new Date(expiryDate).toISOString() : undefined }
+        : { ...fields, email, expiryDate }
 
       const res = await fetch("/api/admin/members", {
         method,
@@ -346,7 +344,7 @@ export default function MembersManagement() {
       >
         <Mail className="h-4 w-4" />
       </Button>
-      <Button
+      {canDelete && <Button
         variant="ghost"
         size="sm"
         title="Delete"
@@ -354,7 +352,7 @@ export default function MembersManagement() {
         className="text-red-600"
       >
         <Trash2 className="h-4 w-4" />
-      </Button>
+      </Button>}
     </>
   )
 
@@ -369,12 +367,12 @@ export default function MembersManagement() {
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100">Members Management</h1>
           <p className="text-gray-600 mt-1">Manage FOSStar memberships</p>
         </div>
-        <div className="flex w-full gap-2 sm:w-auto">
+        {canEdit && <div className="flex w-full gap-2 sm:w-auto">
           <Button onClick={openNewMemberDialog} className="w-full bg-primary sm:w-auto">
             <Plus className="h-4 w-4 mr-2" />
             Add Member
           </Button>
-        </div>
+        </div>}
       </div>
 
       {/* Stats */}
@@ -445,10 +443,10 @@ export default function MembersManagement() {
       </Card>
 
       {/* Bulk Actions */}
-      {selectedMembers.length > 0 && (
+      {canEdit && selectedMembers.length > 0 && (
         <BulkActions
           selected={selectedMembers}
-          onDelete={(ids) => handleDelete(ids)}
+          onDelete={canDelete ? handleDelete : undefined}
           onExport={handleExport}
           onSendEmail={handleSendEmail}
         />
@@ -468,11 +466,11 @@ export default function MembersManagement() {
             searchKeys={["name", "email", "phone", "membershipId"]}
             pagination
             pageSize={10}
-            selectable
+            selectable={canEdit}
             onSelectionChange={setSelectedMembers}
             loading={loading}
             emptyMessage="No members found"
-            actions={actions}
+            actions={canEdit ? actions : undefined}
           />
         </CardContent>
       </Card>
@@ -502,10 +500,12 @@ export default function MembersManagement() {
                 <Input
                   id="email"
                   type="email"
+                  readOnly={!!editingMember}
                   value={memberForm.email}
                   onChange={(e) => setMemberForm({ ...memberForm, email: e.target.value })}
                   placeholder="john@example.com"
                 />
+                {editingMember && <p className="text-xs text-muted-foreground">This email is used to sign in.</p>}
               </div>
             </div>
 

@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import AdminChatPage from "./page"
+import { AdminPermissions } from "@/components/admin/permissions"
 
 const channels = [
   { id: "general", name: "general", slug: "general", isPublic: true, archived: false },
@@ -28,7 +29,7 @@ describe("admin chat", () => {
       if (url.includes("/general/")) return new Promise<Response>((resolve) => { resolveGeneral = resolve })
       return Promise.resolve(history("projects"))
     }))
-    render(<AdminChatPage />)
+    render(<AdminPermissions role="admin"><AdminChatPage /></AdminPermissions>)
 
     fireEvent.click(await screen.findByRole("button", { name: /projects/i }))
     await screen.findByText("Message in projects")
@@ -45,7 +46,7 @@ describe("admin chat", () => {
       return Promise.resolve(history(url.includes("/past/") ? "past" : "general"))
     })
     vi.stubGlobal("fetch", fetchMock)
-    render(<AdminChatPage />)
+    render(<AdminPermissions role="editor"><AdminChatPage /></AdminPermissions>)
 
     await screen.findByText("Message in general")
     fireEvent.change(screen.getByRole("combobox", { name: "Channel status" }), { target: { value: "archived" } })
@@ -58,6 +59,21 @@ describe("admin chat", () => {
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false)
     await act(async () => { fireEvent.click(dialog.getByRole("button", { name: "Confirm" })) })
     expect(fetchMock).toHaveBeenCalledWith("/api/admin/chat/messages/past", expect.objectContaining({ method: "DELETE" }))
+  })
+
+  it("shows channel history and roster to viewers without moderation controls", async () => {
+    vi.stubGlobal("fetch", vi.fn((url: string) => {
+      if (url.endsWith("/channels")) return Promise.resolve(response(channels))
+      if (url.endsWith("/members")) return Promise.resolve(response([]))
+      return Promise.resolve(history("general"))
+    }))
+    render(<AdminPermissions role="viewer"><AdminChatPage /></AdminPermissions>)
+    await screen.findByText("Message in general")
+    expect(screen.getByRole("tab", { name: "Members" })).toBeVisible()
+    expect(screen.queryByRole("tab", { name: "Settings" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "New channel" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Remove message by Member" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Post to channel" })).toBeNull()
   })
 })
 

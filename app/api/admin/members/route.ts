@@ -5,6 +5,7 @@ import { requireAdminAccess } from "@/lib/auth/admin"
 import { sendMemberWelcomeEmail } from "@/lib/email"
 import crypto from "crypto"
 import bcrypt from "bcryptjs"
+import { z } from "zod"
 
 export const dynamic = "force-dynamic"
 const MEMBER_LIST_SELECT = {
@@ -24,6 +25,20 @@ const MEMBER_LIST_SELECT = {
   createdAt: true,
   updatedAt: true,
 } as const
+
+const memberEdit = z.strictObject({
+  id: z.string().min(1),
+  email: z.email().max(200).optional(),
+  name: z.string().trim().min(1).max(120).optional(),
+  phone: z.string().trim().min(1).max(40).optional(),
+  organization: z.string().trim().max(200).nullable().optional(),
+  designation: z.string().trim().max(200).nullable().optional(),
+  experience: z.string().trim().max(1000).nullable().optional(),
+  interests: z.string().trim().max(1000).nullable().optional(),
+  membershipType: z.string().trim().min(1).max(100).optional(),
+  status: z.enum(["active", "pending", "expired", "suspended"]).optional(),
+  expiryDate: z.string().refine((date) => Number.isFinite(Date.parse(date))).optional(),
+})
 
 // GET all members
 export async function GET(request: Request) {
@@ -145,18 +160,14 @@ export async function PUT(request: Request) {
     const authError = await requireAdminAccess(["editor", "admin"])
     if (authError) return authError
 
-    const body = await request.json()
-    const { id, expiryDate, ...data } = body
-
-    if (!id) {
-      return NextResponse.json({ success: false, error: "Member ID is required" }, { status: 400 })
-    }
-
-    let parsedExpiryDate: Date | undefined
-    if (expiryDate !== undefined) {
-      parsedExpiryDate = new Date(expiryDate)
-      if (Number.isNaN(parsedExpiryDate.getTime())) {
-        return NextResponse.json({ success: false, error: "Invalid expiryDate" }, { status: 400 })
+    const parsed = memberEdit.safeParse(await request.json().catch(() => null))
+    if (!parsed.success) return NextResponse.json({ success: false, error: "Invalid member update" }, { status: 400 })
+    const { id, expiryDate, email, ...data } = parsed.data
+    if (email !== undefined) {
+      const current = await prisma.member.findUnique({ where: { id }, select: { email: true } })
+      if (!current) return NextResponse.json({ success: false, error: "Member not found" }, { status: 404 })
+      if (current.email.toLowerCase() !== email.toLowerCase()) {
+        return NextResponse.json({ success: false, error: "This form cannot change a member’s sign-in email" }, { status: 400 })
       }
     }
 
@@ -164,7 +175,7 @@ export async function PUT(request: Request) {
       where: { id },
       data: {
         ...data,
-        ...(parsedExpiryDate ? { expiryDate: parsedExpiryDate } : {}),
+        ...(expiryDate ? { expiryDate: new Date(expiryDate) } : {}),
       },
       select: MEMBER_LIST_SELECT,
     })

@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { useToast } from "@/hooks/use-toast"
+import { useAdminPermissions } from "@/components/admin/permissions"
 import { cn } from "@/lib/utils"
 
 interface Channel {
@@ -43,6 +44,7 @@ interface Message {
 const emptyNew = { name: "", description: "", isPublic: false, domain: "" }
 
 export default function AdminChatPage() {
+  const { canEdit, canDelete } = useAdminPermissions()
   const { toast } = useToast()
   const [channels, setChannels] = useState<Channel[]>([])
   const [loading, setLoading] = useState(true)
@@ -282,12 +284,12 @@ export default function AdminChatPage() {
         <div>
           <h1 className="text-3xl font-bold">Member Chat</h1>
           <p className="text-muted-foreground">
-            Manage member channels, post team announcements, and moderate discussions. Member direct messages stay private.
+            {canEdit ? "Manage member channels, post team announcements, and moderate discussions." : "Read channel history and see who has access."} Member direct messages stay private.
           </p>
         </div>
-        <Button onClick={() => setNewOpen(true)}>
+        {canEdit && <Button onClick={() => setNewOpen(true)}>
           <Plus className="mr-2 h-4 w-4" /> New channel
-        </Button>
+        </Button>}
       </div>
 
       <div className="grid items-start gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
@@ -355,7 +357,7 @@ export default function AdminChatPage() {
                 <TabsList className="h-auto min-h-11 max-w-full flex-wrap justify-start">
                   <TabsTrigger value="messages">Messages</TabsTrigger>
                   <TabsTrigger value="members">Members</TabsTrigger>
-                  <TabsTrigger value="settings">Settings</TabsTrigger>
+                  {canEdit && <TabsTrigger value="settings">Settings</TabsTrigger>}
                 </TabsList>
 
                 <TabsContent value="messages" className="mt-4 space-y-3">
@@ -374,7 +376,7 @@ export default function AdminChatPage() {
                               {m.body}
                             </p>
                           </div>
-                          {!m.deleted && (
+                          {canEdit && !m.deleted && (
                             <Button
                               size="sm"
                               variant="ghost"
@@ -390,7 +392,7 @@ export default function AdminChatPage() {
                       ))
                     )}
                   </div>
-                  {!selected.archived && (
+                  {canEdit && !selected.archived && (
                     <div className="space-y-2 rounded-lg border p-3">
                       <Label htmlFor="team-announcement">Post as FOSS Andhra Team</Label>
                       <Textarea
@@ -411,10 +413,10 @@ export default function AdminChatPage() {
                 <TabsContent value="members" className="mt-4 space-y-4">
                   {selected.isPublic && (
                     <p className="rounded-md bg-muted p-3 text-sm">
-                      Every active member can open this channel. Add people explicitly if they should keep access after the channel becomes private.
+                      Every active member can open this channel.{canEdit && " Add people explicitly if they should keep access after the channel becomes private."}
                     </p>
                   )}
-                  <div className="space-y-2">
+                  {canEdit && <div className="space-y-2">
                     <Label htmlFor="add-ids">Add members</Label>
                     <Textarea
                       id="add-ids"
@@ -426,7 +428,7 @@ export default function AdminChatPage() {
                     <Button size="sm" onClick={addMembers} disabled={!identifiers.trim() || busy}>
                       Add members
                     </Button>
-                  </div>
+                  </div>}
                   <Input aria-label="Search channel members" placeholder="Search by name, email or membership ID" value={rosterQuery} onChange={(event) => setRosterQuery(event.target.value)} />
                   <ul className="divide-y rounded-md border">
                     {detailLoading ? <li role="status" className="p-3 text-sm text-muted-foreground">Loading members…</li> : filteredMembers.length === 0 ? (
@@ -442,7 +444,7 @@ export default function AdminChatPage() {
                               {m.Member.status !== "active" ? ` · ${m.Member.status}` : ""}
                             </p>
                           </div>
-                          {m.role !== "public-auto" && m.role !== "internship-auto" && <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0" disabled={busy} aria-label={`Remove ${m.Member.name}`} onClick={() => setConfirmation({ title: `Remove ${m.Member.name}?`, description: selected.isPublic ? "This removes their explicit membership. They can still access the public channel while their FOSStar membership is active." : `This removes their explicit membership in #${selected.name}.`, action: () => removeMember(m) })}>
+                          {canEdit && m.role !== "public-auto" && m.role !== "internship-auto" && <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0" disabled={busy} aria-label={`Remove ${m.Member.name}`} onClick={() => setConfirmation({ title: `Remove ${m.Member.name}?`, description: selected.isPublic ? "This removes their explicit membership. They can still access the public channel while their FOSStar membership is active." : `This removes their explicit membership in #${selected.name}.`, action: () => removeMember(m) })}>
                             <UserMinus className="h-4 w-4" />
                           </Button>}
                         </li>
@@ -451,7 +453,7 @@ export default function AdminChatPage() {
                   </ul>
                 </TabsContent>
 
-                <TabsContent value="settings" className="mt-4 space-y-4">
+                {canEdit && <TabsContent value="settings" className="mt-4 space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="ch-desc">Description</Label>
                     <Input
@@ -485,13 +487,13 @@ export default function AdminChatPage() {
                     <Button variant="outline" onClick={() => selected.archived ? void saveSettings({ archived: false }) : setConfirmation({ title: `Archive #${selected.name}?`, description: "Members will no longer see this channel. You can restore it from Archived channels.", action: () => saveSettings({ archived: true }) })} disabled={busy}>
                       <Archive className="mr-2 h-4 w-4" /> {selected.archived ? "Unarchive" : "Archive"}
                     </Button>
-                    {selected.slug !== "general" && (
+                    {canDelete && selected.slug !== "general" && (
                       <Button variant="outline" className="text-destructive" disabled={busy} onClick={() => setConfirmation({ title: `Delete #${selected.name}?`, description: "This permanently deletes the channel and all its messages.", action: deleteChannel })}>
                         <Trash2 className="mr-2 h-4 w-4" /> Delete
                       </Button>
                     )}
                   </div>
-                </TabsContent>
+                </TabsContent>}
               </Tabs>
             </CardContent>
           </Card>

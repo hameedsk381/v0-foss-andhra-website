@@ -35,6 +35,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useSession } from "next-auth/react"
+import { useAdminPermissions } from "@/components/admin/permissions"
 
 // Hick's law: 24 flat links become six labeled groups; scanning starts at the group, not the item.
 // Miller's law: no group holds more than eight entries.
@@ -101,6 +102,7 @@ export function ResponsiveSidebar() {
   const [isCollapsed, setIsCollapsed] = useState(false)
   const pathname = usePathname()
   const { data: session } = useSession()
+  const { canDelete } = useAdminPermissions()
 
   // Close mobile menu on route change
   useEffect(() => {
@@ -192,7 +194,7 @@ export function ResponsiveSidebar() {
                 <div className="mx-2 mb-1.5 border-t border-white/10" aria-hidden="true" />
               )}
               <div className="space-y-0.5">
-                {section.items.map((item) => {
+                {section.items.filter((item) => canDelete || item.href !== "/admin/settings").map((item) => {
                   const Icon = item.icon
                   const isActive = pathname === item.href ||
                     (item.href !== "/admin" && pathname.startsWith(item.href))
