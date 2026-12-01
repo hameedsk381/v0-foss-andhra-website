@@ -7,6 +7,7 @@ import { requireAdminSession } from "@/lib/auth/admin"
 import { logError } from "@/lib/logger"
 import { INTERNSHIP_MONTHS, addMonthsMinusDay } from "@/lib/internship-offer"
 import { sendInterviewInvite, sendOfferEmail, sendRejection } from "@/lib/careers-emails"
+import { notifyInterview, notifyOffer, notifyRejected } from "@/lib/careers-notify"
 
 export const dynamic = "force-dynamic"
 
@@ -62,7 +63,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
 
     if (input.action === "reject") {
       const updated = await prisma.careerApplication.update({ where: { id: application.id }, data: { status: "rejected" } })
-      const emailed = await sendRejection(who, roleTitle)
+      const [emailed] = await Promise.all([sendRejection(who, roleTitle), notifyRejected(who.email, roleTitle)])
       return NextResponse.json({ success: true, emailed, data: updated })
     }
 
@@ -75,7 +76,10 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
         where: { id: application.id },
         data: { status: "shortlisted", interviewAt: at, interviewNote: input.note || null },
       })
-      const emailed = await sendInterviewInvite(who, roleTitle, at, input.note)
+      const [emailed] = await Promise.all([
+        sendInterviewInvite(who, roleTitle, at, input.note),
+        notifyInterview(who.email, roleTitle, at),
+      ])
       return NextResponse.json({ success: true, emailed, data: updated })
     }
 
@@ -142,13 +146,16 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
     }
     if (!updated?.offerToken || !updated.offerRef) throw new Error("Offer was not saved")
 
-    const emailed = await sendOfferEmail(who, roleTitle, {
-      token: updated.offerToken,
-      ref: updated.offerRef,
-      startDate: start,
-      endDate: end,
-      isInternship,
-    })
+    const [emailed] = await Promise.all([
+      sendOfferEmail(who, roleTitle, {
+        token: updated.offerToken,
+        ref: updated.offerRef,
+        startDate: start,
+        endDate: end,
+        isInternship,
+      }),
+      notifyOffer(who.email, roleTitle, updated.offerRef, start),
+    ])
     return NextResponse.json({ success: true, emailed, data: updated })
   } catch (error) {
     logError(error as Error, { context: "career_application_action" })

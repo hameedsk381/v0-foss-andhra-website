@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma"
 import { strictRateLimit, getRateLimitIdentifier } from "@/lib/rate-limit"
 import { logError } from "@/lib/logger"
 import { sendAcceptanceConfirmation } from "@/lib/careers-emails"
+import { notifyOfferAccepted } from "@/lib/careers-notify"
 
 export const dynamic = "force-dynamic"
 
@@ -40,6 +41,7 @@ export async function POST(request: NextRequest, { params }: { params: { token: 
       offer.startDate,
       !offer.CareerOpening || offer.CareerOpening.type === "internship",
     )
+    await notifyOfferAccepted(offer.email, offer.CareerOpening?.title ?? "Internship", offer.startDate)
     return NextResponse.json({ success: true })
   } catch (error) {
     if (error instanceof Response) return error

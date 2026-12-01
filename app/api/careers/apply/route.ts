@@ -6,6 +6,7 @@ import { logError, logInfo } from "@/lib/logger"
 import { isOpeningAcceptingApplications, requiresMembership } from "@/lib/careers"
 import { getCurrentMember } from "@/lib/member/session"
 import { notifyHrNewApplication, sendApplicationReceived } from "@/lib/careers-emails"
+import { notifyApplicationReceived } from "@/lib/careers-notify"
 
 export const dynamic = "force-dynamic"
 
@@ -99,6 +100,7 @@ export async function POST(request: NextRequest) {
     await Promise.all([
       sendApplicationReceived({ name: data.name, email }, roleTitle, isInternship),
       notifyHrNewApplication({ name: data.name, email, phone: data.phone }, roleTitle),
+      notifyApplicationReceived(email, roleTitle),
     ])
 
     return NextResponse.json({ success: true, message: "Application submitted successfully" }, { status: 201 })

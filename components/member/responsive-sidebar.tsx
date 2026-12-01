@@ -15,6 +15,7 @@ import {
   X,
   Settings,
   Award,
+  Briefcase,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -25,6 +26,8 @@ const navItems = [
   { href: "/member", label: "Dashboard", icon: LayoutDashboard },
   { href: "/member/profile", label: "Profile", icon: User },
   { href: "/member/resources", label: "Resources", icon: FileText },
+  { href: "/member/applications", label: "My Applications", icon: Briefcase },
+  { href: "/member/notifications", label: "Notifications", icon: Bell },
   { href: "/member/certificates", label: "Certificates", icon: Award },
   { href: "/member/membership", label: "Membership", icon: CreditCard },
   { href: "/member/settings", label: "Settings", icon: Settings },
@@ -34,6 +37,21 @@ export function MemberResponsiveSidebar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const pathname = usePathname()
   const { data: session } = useSession()
+  const [unread, setUnread] = useState(0)
+
+  // Unread badge for the Notifications item; refreshed on navigation.
+  useEffect(() => {
+    let cancelled = false
+    fetch("/api/notifications")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!cancelled && d?.data) setUnread(d.data.unreadCount ?? 0)
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [pathname])
 
   useEffect(() => {
     setIsMobileMenuOpen(false)
@@ -112,6 +130,11 @@ export function MemberResponsiveSidebar() {
               >
                 <Icon className="h-5 w-5" />
                 <span>{item.label}</span>
+                {item.href === "/member/notifications" && unread > 0 && (
+                  <span className="ml-auto rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
+                    {unread > 99 ? "99+" : unread}
+                  </span>
+                )}
               </Link>
             )
           })}
