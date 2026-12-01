@@ -1,12 +1,20 @@
 import { Prisma } from "@prisma/client"
 import { NextResponse } from "next/server"
 import { z } from "zod"
-import { internshipToday, internshipWeekStart } from "@/lib/internships"
+import { internshipActivityWindow, internshipToday, internshipWeekStart } from "@/lib/internships"
 import { logError } from "@/lib/logger"
 import { getCurrentMember } from "@/lib/member/session"
 import { prisma } from "@/lib/prisma"
 
 const schema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("activity"),
+    date: z.iso.date(),
+    minutes: z.number().int().min(1).max(1440),
+    workDone: z.string().trim().min(1).max(2000),
+    outcome: z.string().trim().min(1).max(2000),
+    evidenceUrl: z.url({ protocol: /^https?$/ }).max(500).or(z.literal("")).optional(),
+  }),
   z.object({
     action: z.literal("check-in"),
     weekStart: z.iso.date(),
@@ -23,7 +31,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     const member = await getCurrentMember()
     if (!member) return NextResponse.json({ error: "Sign in to continue" }, { status: 401 })
     const parsed = schema.safeParse(await request.json().catch(() => null))
-    if (!parsed.success) return NextResponse.json({ error: "Complete the required fields. Each field can contain up to 2,000 characters." }, { status: 400 })
+    if (!parsed.success) return NextResponse.json({ error: "Check the required fields, date, time, and any evidence link." }, { status: 400 })
     const data = parsed.data
     const email = member.email.trim().toLowerCase()
     const today = internshipToday()
@@ -33,7 +41,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
       const record = await tx.internship.findFirst({
         where: {
           id: params.id,
-          ...(data.action === "check-in" ? { email } : {
+          ...(data.action === "check-in" || data.action === "activity" ? { email } : {
             NOT: { email },
             mentor: { email: { equals: email, mode: "insensitive" }, status: "approved" },
           }),
@@ -41,8 +49,26 @@ export async function PATCH(request: Request, { params }: { params: { id: string
         include: { application: { select: { status: true } }, mentor: { select: { name: true } } },
       })
       if (!record) return { status: 404, error: "Internship not found" }
-      if (record.application?.status === "rejected" || record.completedAt || record.startDate > today) {
+      if (record.cancelledAt || record.application?.status === "rejected" || record.completedAt || record.startDate > today) {
         return { status: 409, error: "This internship is closed to updates" }
+      }
+
+      if (data.action === "activity") {
+        const activityDate = new Date(`${data.date}T00:00:00.000Z`)
+        const window = internshipActivityWindow(record, today)
+        if (!window || activityDate < window.firstDate || activityDate > window.lastDate) {
+          return { status: 409, error: "Choose a date in the current week that falls within your internship." }
+        }
+        const fields = {
+          workDone: data.workDone, outcome: data.outcome,
+          minutes: data.minutes, evidenceUrl: data.evidenceUrl || null,
+        }
+        await tx.internshipActivity.upsert({
+          where: { internshipId_activityDate: { internshipId: record.id, activityDate } },
+          create: { internshipId: record.id, activityDate, ...fields },
+          update: fields,
+        })
+        return {}
       }
 
       if (data.action === "check-in") {

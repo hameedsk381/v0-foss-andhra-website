@@ -134,7 +134,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
             status: "offered",
             offerRef: application.offerRef ?? (await nextOfferRef(isInternship ? "FOSSAP/INT" : "FOSSAP/OFF")),
             offerToken: application.offerToken ?? randomBytes(24).toString("hex"),
-            offerIssuedAt: new Date(),
+            offerIssuedAt: new Date(Math.max(Date.now(), (application.offerIssuedAt?.getTime() ?? 0) + 1)),
             offerNotes: input.notes || null,
             startDate: start,
             endDate: end,

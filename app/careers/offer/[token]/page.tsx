@@ -34,7 +34,9 @@ export default async function OfferLetterPage({ params }: { params: { token: str
   if (!offer || !offer.offerRef || !offer.startDate || !offer.endDate || offer.status === "rejected") notFound()
 
   const title = offer.CareerOpening?.title ?? "Intern"
-  const isInternship = !offer.CareerOpening || offer.CareerOpening.type === "internship"
+  const isInternship = offer.CareerOpening
+    ? offer.CareerOpening.type === "internship"
+    : !!offer.offerRef?.startsWith("FOSSAP/INT/")
   const profile = getRoleProfile(offer.CareerOpening?.department, title)
   const mode = workModeLabel(offer.CareerOpening?.workMode ?? "hybrid")
 
@@ -169,7 +171,8 @@ export default async function OfferLetterPage({ params }: { params: { token: str
         </div>
 
         <div className="mt-8 border-t pt-6">
-          <AcceptOffer token={params.token} acceptedAt={offer.offerAcceptedAt?.toISOString() ?? null} />
+          <AcceptOffer token={params.token} acceptedAt={offer.offerAcceptedAt?.toISOString() ?? null}
+            offerIssuedAt={offer.offerIssuedAt?.toISOString() ?? null} isInternship={isInternship} />
           {offer.offerAcceptedAt && (
             <p className="mt-3 hidden text-sm print:block">
               Accepted electronically on {formatLongDate(offer.offerAcceptedAt)}.

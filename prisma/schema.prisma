@@ -677,14 +677,30 @@ model Internship {
   mentor          MentorProfile?     @relation(fields: [mentorId], references: [id], onDelete: SetNull)
   transfers       InternshipTransfer[]
   checkIns        InternshipCheckIn[]
+  activities      InternshipActivity[]
   recommendedAt   DateTime?
   completedAt     DateTime?
+  cancelledAt     DateTime?
   certificateId   String?            @unique
   certificate     Certificate?       @relation(fields: [certificateId], references: [id], onDelete: SetNull)
 
   @@index([email])
   @@index([startDate])
   @@index([mentorId])
+}
+
+model InternshipActivity {
+  id            String     @id @default(cuid())
+  internshipId  String
+  internship    Internship @relation(fields: [internshipId], references: [id], onDelete: Cascade)
+  activityDate  DateTime
+  minutes       Int
+  workDone      String
+  outcome       String
+  evidenceUrl   String?
+  updatedAt     DateTime   @updatedAt
+
+  @@unique([internshipId, activityDate])
 }
 
 model InternshipCheckIn {

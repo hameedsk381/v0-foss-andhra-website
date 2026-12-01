@@ -128,6 +128,8 @@ export async function sendAcceptanceConfirmation(
     "Offer accepted",
     `<h2 style="margin:0 0 12px;color:#015ba7">Welcome aboard, ${esc(a.name)}!</h2>
      <p>You have accepted the <strong>${esc(roleTitle)}</strong> ${kind}. We will see you on <strong>${esc(formatLongDate(startDate))}</strong> at ${esc(officeLine())}.</p>
+     ${isInternship ? `<p>Use a FOSStar member account with the same email address you used to apply. In My Internships you can see your placement, complete onboarding, and submit weekly check-ins. If you do not have a matching account, reply to this email for help.</p>
+     ${button(`${baseUrl()}/member/internships`, "Open My Internships")}` : ""}
      <p>Your mentor will contact you before the start date with the schedule and what to prepare.</p>
      <p>Best regards,<br><strong>FOSS Andhra Team</strong></p>`,
   )

@@ -1,16 +1,17 @@
 import { NextRequest } from "next/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { PATCH } from "./route"
+import { DELETE, PATCH } from "./route"
 
-const { application, opening } = vi.hoisted(() => ({
-  application: { findUnique: vi.fn(), findFirst: vi.fn(), updateMany: vi.fn(), findUniqueOrThrow: vi.fn() },
+const { application, opening, internship } = vi.hoisted(() => ({
+  application: { findUnique: vi.fn(), findFirst: vi.fn(), updateMany: vi.fn(), findUniqueOrThrow: vi.fn(), delete: vi.fn() },
   opening: { findFirst: vi.fn() },
+  internship: { updateMany: vi.fn() },
 }))
 
 vi.mock("@/lib/auth/admin", () => ({ requireAdminSession: async () => ({}) }))
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    $transaction: (run: (tx: unknown) => unknown) => run({ careerApplication: application, careerOpening: opening }),
+    $transaction: (run: (tx: unknown) => unknown) => run({ careerApplication: application, careerOpening: opening, internship }),
   },
 }))
 
@@ -28,6 +29,17 @@ beforeEach(() => {
   opening.findFirst.mockResolvedValue({ id: "new" })
   application.updateMany.mockResolvedValue({ count: 1 })
   application.findUniqueOrThrow.mockResolvedValue({ ...current, openingId: "new", CareerOpening: { title: "New internship", type: "internship" } })
+})
+
+it("preserves internship cancellation before deleting a rejected application", async () => {
+  application.findUniqueOrThrow.mockResolvedValue({ ...current, status: "rejected" })
+  const response = await DELETE(new NextRequest("http://localhost", { method: "DELETE" }), { params: { id: current.id } })
+  expect(response.status).toBe(200)
+  expect(internship.updateMany).toHaveBeenCalledWith({
+    where: { applicationId: current.id, cancelledAt: null },
+    data: { cancelledAt: expect.any(Date) },
+  })
+  expect(internship.updateMany.mock.invocationCallOrder[0]).toBeLessThan(application.delete.mock.invocationCallOrder[0])
 })
 
 describe("changing internship type", () => {

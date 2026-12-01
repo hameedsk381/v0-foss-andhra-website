@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { requireAdminSession } from "@/lib/auth/admin"
 import { formatLongDate } from "@/lib/internship-offer"
-import { INTERNSHIP_STATUS_LABELS, INTERNSHIP_TASKS, internshipCheckInSummary, internshipStatus, internshipToday } from "@/lib/internships"
+import { ACTIVITY_PAGE_SIZE, INTERNSHIP_STATUS_LABELS, INTERNSHIP_TASKS, internshipActivitySummary, internshipCheckInSummary, internshipStatus, internshipToday, internshipWeekStart } from "@/lib/internships"
 import { prisma } from "@/lib/prisma"
 import { ManageInternship } from "./manage-internship"
 
@@ -19,7 +19,7 @@ const pageSize = 25
 export default async function AdminInternshipsPage({
   searchParams,
 }: {
-  searchParams: { q?: string; department?: string; status?: string; mentor?: string; page?: string }
+  searchParams: { q?: string; department?: string; status?: string; mentor?: string; report?: string; page?: string }
 }) {
   const { session, authError } = await requireAdminSession(["admin", "editor", "viewer"])
   if (authError) redirect(authError.status === 401 ? "/admin/login" : "/admin")
@@ -31,15 +31,18 @@ export default async function AdminInternshipsPage({
   const status = searchParams.status
   const mentor = typeof searchParams.mentor === "string" ? searchParams.mentor.trim().slice(0, 100) : ""
   const today = internshipToday()
+  const weekStart = internshipWeekStart(today)
+  const report = searchParams.report === "activity" || searchParams.report === "check-in" ? searchParams.report : ""
   const current: Prisma.InternshipWhereInput = {
     completedAt: null,
+    cancelledAt: null,
     OR: [{ applicationId: null }, { application: { status: { not: "rejected" } } }],
   }
   const statusFilters: Record<string, Prisma.InternshipWhereInput> = {
     upcoming: { AND: [current, { startDate: { gt: today } }] },
     active: { AND: [current, { startDate: { lte: today }, OR: [{ endDate: null }, { endDate: { gte: today } }] }] },
     ended: { AND: [current, { startDate: { lte: today }, endDate: { lt: today } }] },
-    cancelled: { completedAt: null, application: { status: "rejected" } },
+    cancelled: { completedAt: null, OR: [{ cancelledAt: { not: null } }, { application: { status: "rejected" } }] },
     completed: { completedAt: { not: null } },
     recommended: { AND: [current, { recommendedAt: { not: null }, mentor: { status: "approved" } }] },
   }
@@ -51,6 +54,9 @@ export default async function AdminInternshipsPage({
       ...(department ? [{ department }] : []),
       ...(statusFilter ? [statusFilters[statusFilter]] : []),
       ...(mentor ? [{ mentorId: mentor === "unassigned" ? null : mentor }] : []),
+      ...(report ? [statusFilters.active, report === "activity"
+        ? { activities: { none: { activityDate: { gte: weekStart } } } }
+        : { checkIns: { none: { weekStart } } }] : []),
     ],
   }
   const [count, departments, mentors, openingDepartments] = await Promise.all([
@@ -88,6 +94,7 @@ export default async function AdminInternshipsPage({
       certificate: { select: { code: true, status: true } },
       _count: { select: { checkIns: true } },
       checkIns: { orderBy: { weekStart: "desc" }, take: 5 },
+      activities: { orderBy: { activityDate: "desc" }, take: ACTIVITY_PAGE_SIZE },
       transfers: { orderBy: [{ changedAt: "desc" }, { id: "desc" }], take: 5 },
     },
   })
@@ -97,6 +104,7 @@ export default async function AdminInternshipsPage({
     if (department) query.set("department", department)
     if (statusFilter) query.set("status", statusFilter)
     if (mentor) query.set("mentor", mentor)
+    if (report) query.set("report", report)
     return `/admin/internships?${query}`
   }
 
@@ -105,13 +113,13 @@ export default async function AdminInternshipsPage({
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Internships</h1>
-          <p className="text-sm text-muted-foreground">See who accepted an offer and track their onboarding progress.</p>
+          <p className="text-sm text-muted-foreground">Track onboarding, daily activity, and weekly reporting.</p>
         </div>
         <Button asChild variant="outline"><Link href="/admin/careers">Manage offers in Careers</Link></Button>
       </header>
       <Card>
         <CardContent className="p-4">
-          <form method="get" className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <form method="get" className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <div className="space-y-1">
               <Label htmlFor="roster-search">Find an intern</Label>
               <Input id="roster-search" name="q" defaultValue={q} maxLength={100} placeholder="Name, email or role" />
@@ -139,9 +147,17 @@ export default async function AdminInternshipsPage({
                 {mentors.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
               </select>
             </div>
+            <div className="space-y-1">
+              <Label htmlFor="roster-report">Reporting this week</Label>
+              <select id="roster-report" name="report" defaultValue={report} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                <option value="">All reporting statuses</option>
+                <option value="activity">Active interns with no daily activity</option>
+                <option value="check-in">Active interns with no weekly check-in</option>
+              </select>
+            </div>
             <div className="flex items-center gap-2">
               <Button type="submit">Apply filters</Button>
-              {(q || department || statusFilter || mentor) && <Button asChild variant="ghost"><Link href="/admin/internships">Clear</Link></Button>}
+              {(q || department || statusFilter || mentor || report) && <Button asChild variant="ghost"><Link href="/admin/internships">Clear</Link></Button>}
             </div>
           </form>
         </CardContent>
@@ -154,7 +170,7 @@ export default async function AdminInternshipsPage({
           </div>
           {records.length === 0 ? (
             <p className="p-5 text-sm text-muted-foreground">
-              {q || department || statusFilter || mentor ? "No internships match these filters." : "Accepted internship offers will appear here."}
+              {q || department || statusFilter || mentor || report ? "No internships match these filters." : "Accepted internship offers will appear here."}
             </p>
           ) : (
             <ul className="divide-y">
@@ -162,6 +178,8 @@ export default async function AdminInternshipsPage({
                 const recordStatus = internshipStatus(record, today)
                 const completed = INTERNSHIP_TASKS.filter((task) => record[task]).length
                 const recommended = !!record.recommendedAt && record.mentor?.status === "approved" && recordStatus !== "cancelled" && recordStatus !== "completed"
+                const activityDays = record.activities.filter((entry) => entry.activityDate >= weekStart).length
+                const hasCheckIn = record.checkIns.some((entry) => entry.weekStart.getTime() === weekStart.getTime())
                 return (
                   <li key={record.id} className="grid gap-3 px-4 py-4 text-sm lg:grid-cols-4">
                     <div className="min-w-0">
@@ -182,12 +200,16 @@ export default async function AdminInternshipsPage({
                       {recommended && <Badge variant="outline">Completion recommended</Badge>}
                       <p className="text-muted-foreground">{completed} of {INTERNSHIP_TASKS.length} onboarding tasks complete</p>
                       <p className="text-muted-foreground">{record._count.checkIns} weekly {record._count.checkIns === 1 ? "check-in" : "check-ins"}</p>
+                      {recordStatus === "active" && <p className="text-muted-foreground">
+                        This week: {activityDays} {activityDays === 1 ? "day" : "days"} reported · {hasCheckIn ? "Check-in submitted" : "Check-in pending"}
+                      </p>}
                       {record.certificate?.status === "active" && (
                         <Button asChild variant="link" size="sm" className="h-auto p-0"><Link href={`/certificates/${record.certificate.code}`}>View certificate</Link></Button>
                       )}
                       <ManageInternship id={record.id} name={record.name} department={record.department} mentorId={record.mentorId}
                         mentors={approvedMentors} departments={transferDepartments}
                         checkIns={record.checkIns.map(internshipCheckInSummary)}
+                        activities={record.activities.map(internshipActivitySummary)} weekStart={weekStart.toISOString().slice(0, 10)}
                         transfers={record.transfers.map((item) => ({
                           id: item.id, fromDepartment: item.fromDepartment, toDepartment: item.toDepartment, date: formatLongDate(item.changedAt),
                         }))}

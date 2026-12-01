@@ -26,10 +26,14 @@ vi.mock("@/lib/careers-notify", () => ({ notifyOfferAccepted: vi.fn() }))
 const token = "a".repeat(48)
 const offer = {
   id: "application", name: "Intern", email: " INTERN@example.test ", offerRef: "FOSSAP/INT/2026/0001",
-  status: "offered", offerAcceptedAt: null, startDate: new Date(), endDate: null, updatedAt: new Date(),
+  status: "offered", offerAcceptedAt: null, offerIssuedAt: new Date("2026-12-01T00:00:00.000Z"),
+  startDate: new Date(), endDate: null, updatedAt: new Date(),
   CareerOpening: { title: "Development Intern", type: "internship", department: "Engineering" },
 }
-const accept = () => POST(new NextRequest("http://localhost/accept", { method: "POST" }), { params: { token } })
+const accept = (offerIssuedAt: string | null = offer.offerIssuedAt.toISOString()) => POST(
+  new NextRequest("http://localhost/accept", { method: "POST", body: JSON.stringify({ offerIssuedAt }) }),
+  { params: { token } },
+)
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -38,6 +42,17 @@ beforeEach(() => {
 })
 
 describe("internship offer acceptance", () => {
+  it("rejects acceptance from an earlier version of the letter", async () => {
+    expect((await accept("2026-11-30T12:00:00.000Z")).status).toBe(409)
+    expect(mocks.claim).not.toHaveBeenCalled()
+    expect(mocks.upsert).not.toHaveBeenCalled()
+  })
+
+  it("accepts a matching legacy letter without an issue timestamp", async () => {
+    mocks.find.mockResolvedValue({ ...offer, offerIssuedAt: null })
+    expect((await accept(null)).status).toBe(200)
+  })
+
   it("creates a roster record and normalizes the member email", async () => {
     expect((await accept()).status).toBe(200)
     expect(mocks.upsert).toHaveBeenCalledWith(expect.objectContaining({

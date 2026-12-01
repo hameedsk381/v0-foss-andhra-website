@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { strictRateLimit, getRateLimitIdentifier } from "@/lib/rate-limit"
 import { logError } from "@/lib/logger"
@@ -7,6 +8,8 @@ import { notifyOfferAccepted } from "@/lib/careers-notify"
 import { syncInternshipChat } from "@/lib/chat"
 
 export const dynamic = "force-dynamic"
+
+const acceptance = z.object({ offerIssuedAt: z.iso.datetime().nullable() })
 
 // POST - the intern accepts their offer using the private link from the offer email
 export async function POST(request: NextRequest, { params }: { params: { token: string } }) {
@@ -25,6 +28,10 @@ export async function POST(request: NextRequest, { params }: { params: { token: 
     if (offer.status === "rejected") {
       return NextResponse.json({ error: "This offer is no longer valid" }, { status: 400 })
     }
+    const submitted = acceptance.safeParse(await request.json().catch(() => null))
+    if (!submitted.success || submitted.data.offerIssuedAt !== (offer.offerIssuedAt?.toISOString() ?? null)) {
+      return NextResponse.json({ error: "Reload the offer letter and review the latest terms before accepting." }, { status: 409 })
+    }
     if (offer.offerAcceptedAt) {
       return NextResponse.json({ success: true, alreadyAccepted: true })
     }
@@ -41,12 +48,17 @@ export async function POST(request: NextRequest, { params }: { params: { token: 
     const department = offer.CareerOpening?.department?.trim() || null
     const accepted = await prisma.$transaction(async (tx) => {
       const claimed = await tx.careerApplication.updateMany({
-        where: { id: offer.id, offerToken: params.token, offerAcceptedAt: null, updatedAt: offer.updatedAt },
+        where: {
+          id: offer.id, offerToken: params.token, offerIssuedAt: offer.offerIssuedAt,
+          offerAcceptedAt: null, updatedAt: offer.updatedAt,
+        },
         data: { offerAcceptedAt: acceptedAt, status: offer.status === "hired" ? "hired" : "accepted" },
       })
       if (!claimed.count) {
         const current = await tx.careerApplication.findUnique({ where: { offerToken: params.token } })
-        return current?.offerAcceptedAt && current.status !== "rejected" ? "alreadyAccepted" : "changed"
+        const currentVersion = current?.offerIssuedAt?.toISOString() ?? null
+        return current?.offerAcceptedAt && current.status !== "rejected" && currentVersion === submitted.data.offerIssuedAt
+          ? "alreadyAccepted" : "changed"
       }
       if (isInternship) {
         await tx.internship.upsert({

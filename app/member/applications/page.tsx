@@ -8,7 +8,6 @@ import { prisma } from "@/lib/prisma"
 import { getCurrentMember } from "@/lib/member/session"
 import { typeLabel } from "@/lib/careers"
 import { formatDateTime, formatLongDate, officeLine } from "@/lib/internship-offer"
-import { AcceptOffer } from "@/app/careers/offer/[token]/accept-button"
 
 export const dynamic = "force-dynamic"
 
@@ -122,12 +121,11 @@ export default async function MyApplicationsPage() {
                       {a.endDate ? ` – ${formatLongDate(a.endDate)}` : ""}
                     </p>
                     <p className="text-muted-foreground">Reporting at {officeLine()}.</p>
-                    <Link href={`/careers/offer/${a.offerToken}`} target="_blank">
-                      <Button variant="outline" size="sm">
-                        <FileText className="mr-2 h-4 w-4" /> View offer letter
-                      </Button>
-                    </Link>
-                    <AcceptOffer token={a.offerToken} acceptedAt={a.offerAcceptedAt?.toISOString() ?? null} />
+                    <Button asChild variant="outline" size="sm">
+                      <Link href={`/careers/offer/${a.offerToken}`}>
+                        <FileText className="mr-2 h-4 w-4" /> {a.offerAcceptedAt ? "View offer letter" : "Review and accept offer"}
+                      </Link>
+                    </Button>
                     {a.offerAcceptedAt && (a.CareerOpening?.type === "internship" ||
                       (!a.CareerOpening && a.offerRef.startsWith("FOSSAP/INT/"))) && (
                       <Button asChild size="sm"><Link href="/member/internships">Open internship dashboard</Link></Button>

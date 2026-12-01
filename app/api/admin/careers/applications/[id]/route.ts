@@ -90,7 +90,19 @@ export async function DELETE(_request: NextRequest, { params }: { params: { id: 
     const { authError } = await requireAdminSession(["admin"])
     if (authError) return authError
 
-    await prisma.careerApplication.delete({ where: { id: params.id } })
+    await prisma.$transaction(async (tx) => {
+      const application = await tx.careerApplication.findUniqueOrThrow({
+        where: { id: params.id },
+        select: { status: true, updatedAt: true },
+      })
+      if (application.status === "rejected") {
+        await tx.internship.updateMany({
+          where: { applicationId: params.id, cancelledAt: null },
+          data: { cancelledAt: new Date() },
+        })
+      }
+      await tx.careerApplication.delete({ where: { id: params.id, updatedAt: application.updatedAt, status: application.status } })
+    })
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error("Error deleting career application:", error)

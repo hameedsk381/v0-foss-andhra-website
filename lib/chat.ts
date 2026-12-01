@@ -79,6 +79,7 @@ function internshipChatScope(email: string): Prisma.InternshipWhereInput {
   return {
     email: email.trim().toLowerCase(),
     completedAt: null,
+    cancelledAt: null,
     AND: [
       { OR: [{ endDate: null }, { endDate: { gte: internshipToday() } }] },
       { OR: [{ applicationId: null }, { application: { status: { not: "rejected" } } }] },

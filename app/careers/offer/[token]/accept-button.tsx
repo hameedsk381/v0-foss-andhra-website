@@ -1,11 +1,17 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { CheckCircle2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
-export function AcceptOffer({ token, acceptedAt }: { token: string; acceptedAt: string | null }) {
+export function AcceptOffer({ token, acceptedAt, offerIssuedAt, isInternship }: {
+  token: string
+  acceptedAt: string | null
+  offerIssuedAt: string | null
+  isInternship: boolean
+}) {
   const router = useRouter()
   const [accepted, setAccepted] = useState(!!acceptedAt)
   const [loading, setLoading] = useState(false)
@@ -15,7 +21,11 @@ export function AcceptOffer({ token, acceptedAt }: { token: string; acceptedAt: 
     setLoading(true)
     setError("")
     try {
-      const res = await fetch(`/api/careers/offer/${token}/accept`, { method: "POST" })
+      const res = await fetch(`/api/careers/offer/${token}/accept`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ offerIssuedAt }),
+      })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || "Could not accept the offer")
       setAccepted(true)
@@ -29,9 +39,15 @@ export function AcceptOffer({ token, acceptedAt }: { token: string; acceptedAt: 
 
   if (accepted) {
     return (
-      <p className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm font-medium text-primary print:hidden">
-        <CheckCircle2 className="h-5 w-5 shrink-0" /> You have accepted this offer.
-      </p>
+      <div className="space-y-3 rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm print:hidden">
+        <p className="flex items-center gap-2 font-medium text-primary">
+          <CheckCircle2 className="h-5 w-5 shrink-0" /> You have accepted this offer.
+        </p>
+        {isInternship && <>
+          <p className="text-muted-foreground">Sign in with the FOSStar account that uses your application email to access onboarding and weekly check-ins.</p>
+          <Button asChild size="sm"><Link href="/member/internships">Open My Internships</Link></Button>
+        </>}
+      </div>
     )
   }
 
@@ -43,7 +59,7 @@ export function AcceptOffer({ token, acceptedAt }: { token: string; acceptedAt: 
       <Button onClick={accept} disabled={loading}>
         {loading ? "Accepting..." : "Accept offer"}
       </Button>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </div>
   )
 }

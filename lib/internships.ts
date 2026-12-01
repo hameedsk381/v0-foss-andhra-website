@@ -5,6 +5,7 @@ export const INTERNSHIP_ONBOARDING = {
 } as const
 
 export const INTERNSHIP_TASKS = ["reviewedOffer", "reviewedDates", "reviewedOffice"] as const
+export const ACTIVITY_PAGE_SIZE = 14
 
 export const INTERNSHIP_STATUS_LABELS = {
   upcoming: "Upcoming",
@@ -25,10 +26,11 @@ export function internshipStatus(record: {
   startDate: Date
   endDate: Date | null
   completedAt?: Date | null
+  cancelledAt?: Date | null
   application: { status: string } | null
 }, today: Date) {
   if (record.completedAt) return "completed"
-  if (record.application?.status === "rejected") return "cancelled"
+  if (record.cancelledAt || record.application?.status === "rejected") return "cancelled"
   if (record.startDate > today) return "upcoming"
   if (record.endDate && record.endDate < today) return "ended"
   return "active"
@@ -38,6 +40,35 @@ export function internshipWeekStart(today: Date) {
   const monday = new Date(today)
   monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7)
   return monday
+}
+
+export function internshipActivityWindow(record: {
+  startDate: Date
+  endDate: Date | null
+  completedAt?: Date | null
+  cancelledAt?: Date | null
+  application: { status: string } | null
+}, today: Date) {
+  const status = internshipStatus(record, today)
+  if (status === "completed" || status === "cancelled" || status === "upcoming") return null
+  const weekStart = internshipWeekStart(today)
+  const firstDate = record.startDate > weekStart ? record.startDate : weekStart
+  const lastDate = record.endDate && record.endDate < today ? record.endDate : today
+  return firstDate <= lastDate ? { firstDate, lastDate } : null
+}
+
+export function internshipActivitySummary(entry: {
+  activityDate: Date
+  workDone: string
+  outcome: string
+  minutes: number
+  evidenceUrl: string | null
+}) {
+  return {
+    date: entry.activityDate.toISOString().slice(0, 10),
+    workDone: entry.workDone, outcome: entry.outcome,
+    minutes: entry.minutes, evidenceUrl: entry.evidenceUrl,
+  }
 }
 
 export function internshipCheckInSummary(entry: {

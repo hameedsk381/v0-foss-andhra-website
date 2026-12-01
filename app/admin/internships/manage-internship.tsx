@@ -7,11 +7,12 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Label } from "@/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
 import { InternshipCheckIns, type CheckInSummary } from "@/app/member/internships/check-ins"
+import { InternshipActivityLog, type ActivityEntry } from "@/app/member/internships/activity-log"
 
 const selectStyle = "h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
 
 export function ManageInternship({
-  id, name, department, mentorId, mentors, departments, transfers, checkIns, canEdit, canTransfer, canComplete, readyToComplete,
+  id, name, department, mentorId, mentors, departments, transfers, checkIns, activities, weekStart, canEdit, canTransfer, canComplete, readyToComplete,
 }: {
   id: string
   name: string
@@ -21,6 +22,8 @@ export function ManageInternship({
   departments: string[]
   transfers: { id: string; fromDepartment: string | null; toDepartment: string; date: string }[]
   checkIns: CheckInSummary[]
+  activities: ActivityEntry[]
+  weekStart: string
   canEdit: boolean
   canTransfer: boolean
   canComplete: boolean
@@ -125,6 +128,7 @@ export function ManageInternship({
           </section>
         )}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        <div className="border-t pt-4"><InternshipActivityLog id={id} entries={activities} weekStart={weekStart} admin /></div>
         <div className="border-t pt-4"><InternshipCheckIns id={id} entries={checkIns} /></div>
         <section className="space-y-2 border-t pt-4">
           <h3 className="text-sm font-semibold">Recent transfers</h3>

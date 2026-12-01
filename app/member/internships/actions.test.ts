@@ -24,7 +24,7 @@ describe("internship onboarding", () => {
     await updateOnboardingTask(form("reviewedOffer"))
     expect(mocks.update).toHaveBeenCalledWith({
       where: {
-        id: "internship", email: "intern@example.test", completedAt: null,
+        id: "internship", email: "intern@example.test", completedAt: null, cancelledAt: null,
         OR: [{ applicationId: null }, { application: { status: { not: "rejected" } } }],
       },
       data: { reviewedOffer: true },

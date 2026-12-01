@@ -25,6 +25,7 @@ export async function updateOnboardingTask(form: FormData) {
       id,
       email: member.email.trim().toLowerCase(),
       completedAt: null,
+      cancelledAt: null,
       OR: [{ applicationId: null }, { application: { status: { not: "rejected" } } }],
     },
     data: { [task]: done === "true" },
