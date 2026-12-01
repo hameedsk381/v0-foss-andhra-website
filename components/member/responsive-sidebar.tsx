@@ -16,6 +16,7 @@ import {
   Settings,
   Award,
   Briefcase,
+  GraduationCap,
   MessagesSquare,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -29,6 +30,7 @@ const navItems = [
   { href: "/member/resources", label: "Resources", icon: FileText },
   { href: "/member/chat", label: "Chat", icon: MessagesSquare },
   { href: "/member/applications", label: "My Applications", icon: Briefcase },
+  { href: "/member/internships", label: "My Internships", icon: GraduationCap },
   { href: "/member/notifications", label: "Notifications", icon: Bell },
   { href: "/member/certificates", label: "Certificates", icon: Award },
   { href: "/member/membership", label: "Membership", icon: CreditCard },

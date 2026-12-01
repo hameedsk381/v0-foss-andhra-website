@@ -1,10 +1,12 @@
 "use client"
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import { CheckCircle2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 export function AcceptOffer({ token, acceptedAt }: { token: string; acceptedAt: string | null }) {
+  const router = useRouter()
   const [accepted, setAccepted] = useState(!!acceptedAt)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
@@ -17,6 +19,7 @@ export function AcceptOffer({ token, acceptedAt }: { token: string; acceptedAt: 
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || "Could not accept the offer")
       setAccepted(true)
+      router.refresh()
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not accept the offer")
     } finally {
@@ -26,8 +29,8 @@ export function AcceptOffer({ token, acceptedAt }: { token: string; acceptedAt: 
 
   if (accepted) {
     return (
-      <p className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 p-4 text-sm font-medium text-green-800 print:hidden">
-        <CheckCircle2 className="h-5 w-5" /> You have accepted this offer. A confirmation has been emailed to you.
+      <p className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm font-medium text-primary print:hidden">
+        <CheckCircle2 className="h-5 w-5 shrink-0" /> You have accepted this offer.
       </p>
     )
   }

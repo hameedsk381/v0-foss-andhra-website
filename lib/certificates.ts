@@ -18,10 +18,6 @@ export const defaultTitleFor = (type: string) =>
 export const CODE_PREFIX = "FOSSAP-CERT-"
 export const CODE_PATTERN = /^FOSSAP-CERT-[A-F0-9]{8}$/
 
-export function newCertificateCode() {
-  return CODE_PREFIX + randomBytes(4).toString("hex").toUpperCase()
-}
-
 /** Normalise user input: uppercase, allow "fossap cert x" / missing prefix variants. */
 export function normaliseCodeInput(input: string): string {
   const cleaned = input.trim().toUpperCase().replace(/\s+/g, "-")

@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { requireAdminSessionOrKey } from "@/lib/auth/admin"
-import { randomBytes } from "node:crypto"
-import { CERTIFICATE_TYPES, CODE_PREFIX, defaultTitleFor } from "@/lib/certificates"
+import { CERTIFICATE_TYPES, defaultTitleFor } from "@/lib/certificates"
+import { newCertificateCode } from "@/lib/certificate-code"
+import { logError } from "@/lib/logger"
 
 export const dynamic = "force-dynamic"
 
@@ -72,7 +73,7 @@ export async function POST(request: NextRequest) {
 
     const certificate = await prisma.certificate.create({
       data: {
-        code: CODE_PREFIX + randomBytes(4).toString("hex").toUpperCase(),
+        code: newCertificateCode(),
         name: d.name,
         email: d.email ? d.email.toLowerCase() : null,
         type: d.type,

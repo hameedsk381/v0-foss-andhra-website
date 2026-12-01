@@ -652,10 +652,67 @@ model CareerApplication {
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
   CareerOpening CareerOpening? @relation(fields: [openingId], references: [id], onDelete: SetNull)
+  Internship    Internship?
 
   @@index([openingId])
   @@index([status])
   @@index([email])
+}
+
+model Internship {
+  id              String             @id @default(cuid())
+  applicationId   String?            @unique
+  application     CareerApplication? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  name            String
+  email           String
+  title           String
+  department      String?
+  startDate       DateTime
+  endDate         DateTime?
+  acceptedAt      DateTime
+  reviewedOffer   Boolean            @default(false)
+  reviewedDates   Boolean            @default(false)
+  reviewedOffice  Boolean            @default(false)
+  mentorId        String?
+  mentor          MentorProfile?     @relation(fields: [mentorId], references: [id], onDelete: SetNull)
+  transfers       InternshipTransfer[]
+  checkIns        InternshipCheckIn[]
+  recommendedAt   DateTime?
+  completedAt     DateTime?
+  certificateId   String?            @unique
+  certificate     Certificate?       @relation(fields: [certificateId], references: [id], onDelete: SetNull)
+
+  @@index([email])
+  @@index([startDate])
+  @@index([mentorId])
+}
+
+model InternshipCheckIn {
+  id            String     @id @default(cuid())
+  internshipId  String
+  internship    Internship @relation(fields: [internshipId], references: [id], onDelete: Cascade)
+  weekStart     DateTime
+  workDone      String
+  nextSteps     String
+  blockers      String?
+  feedback      String?
+  feedbackBy    String?
+  feedbackAt    DateTime?
+  updatedAt     DateTime   @updatedAt
+
+  @@unique([internshipId, weekStart])
+}
+
+model InternshipTransfer {
+  id             String     @id @default(cuid())
+  internshipId   String
+  internship     Internship @relation(fields: [internshipId], references: [id], onDelete: Cascade)
+  fromDepartment String?
+  toDepartment   String
+  changedById    String
+  changedAt      DateTime   @default(now())
+
+  @@index([internshipId, changedAt])
 }
 
 model Certificate {
@@ -678,6 +735,7 @@ model Certificate {
   revokedReason String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+  Internship    Internship?
 
   @@index([email])
   @@index([type])
@@ -810,6 +868,7 @@ model MentorProfile {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   MentorshipRequest MentorshipRequest[]
+  Internships       Internship[]
 }
 
 model MentorshipRequest {
@@ -919,7 +978,7 @@ model ChatMember {
   id         String      @id @default(cuid())
   channelId  String
   memberId   String
-  // member | moderator | public-auto (read tracking, only grants access while public)
+  // member | moderator | public-auto | internship-auto
   role       String      @default("member")
   lastReadAt DateTime    @default(now())
   joinedAt   DateTime    @default(now())

@@ -436,13 +436,13 @@ export default function AdminChatPage() {
                         <li key={m.id} className="flex items-center justify-between gap-2 p-3 text-sm">
                           <div className="min-w-0">
                             <p className="font-medium">{m.Member.name}</p>
-                            <p className="text-xs text-muted-foreground">{m.role === "public-auto" ? "Automatic access" : m.role === "moderator" ? "Moderator" : "Explicit access"}</p>
+                            <p className="text-xs text-muted-foreground">{m.role === "internship-auto" ? "Internship access" : m.role === "public-auto" ? "Automatic access" : m.role === "moderator" ? "Moderator" : "Explicit access"}</p>
                             <p className="truncate text-xs text-muted-foreground">
                               {m.Member.email} · {m.Member.membershipId}
                               {m.Member.status !== "active" ? ` · ${m.Member.status}` : ""}
                             </p>
                           </div>
-                          {m.role !== "public-auto" && <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0" disabled={busy} aria-label={`Remove ${m.Member.name}`} onClick={() => setConfirmation({ title: `Remove ${m.Member.name}?`, description: selected.isPublic ? "This removes their explicit membership. They can still access the public channel while their FOSStar membership is active." : `They will lose access to #${selected.name}.`, action: () => removeMember(m) })}>
+                          {m.role !== "public-auto" && m.role !== "internship-auto" && <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0" disabled={busy} aria-label={`Remove ${m.Member.name}`} onClick={() => setConfirmation({ title: `Remove ${m.Member.name}?`, description: selected.isPublic ? "This removes their explicit membership. They can still access the public channel while their FOSStar membership is active." : `This removes their explicit membership in #${selected.name}.`, action: () => removeMember(m) })}>
                             <UserMinus className="h-4 w-4" />
                           </Button>}
                         </li>
@@ -479,7 +479,7 @@ export default function AdminChatPage() {
                     />
                     Open to all active members
                   </label>
-                  {selected.isPublic && !settings.isPublic && <p className="text-sm text-muted-foreground">Only explicitly added members will retain access after you save.</p>}
+                  {selected.isPublic && !settings.isPublic && <p className="text-sm text-muted-foreground">Members with explicit or qualifying internship access will retain access after you save.</p>}
                   <Button onClick={() => saveSettings()} disabled={busy || !settingsChanged}>Save settings</Button>
                   <div className="flex flex-wrap gap-2 border-t pt-4">
                     <Button variant="outline" onClick={() => selected.archived ? void saveSettings({ archived: false }) : setConfirmation({ title: `Archive #${selected.name}?`, description: "Members will no longer see this channel. You can restore it from Archived channels.", action: () => saveSettings({ archived: true }) })} disabled={busy}>

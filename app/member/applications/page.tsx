@@ -128,6 +128,10 @@ export default async function MyApplicationsPage() {
                       </Button>
                     </Link>
                     <AcceptOffer token={a.offerToken} acceptedAt={a.offerAcceptedAt?.toISOString() ?? null} />
+                    {a.offerAcceptedAt && (a.CareerOpening?.type === "internship" ||
+                      (!a.CareerOpening && a.offerRef.startsWith("FOSSAP/INT/"))) && (
+                      <Button asChild size="sm"><Link href="/member/internships">Open internship dashboard</Link></Button>
+                    )}
                   </div>
                 )}
 

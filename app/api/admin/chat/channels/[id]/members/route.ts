@@ -65,7 +65,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
 
     const role = parsed.data.role ?? "member"
     const [promoted, created] = await prisma.$transaction([
-      prisma.chatMember.updateMany({ where: { channelId: params.id, memberId: { in: found.map((m) => m.id) }, role: "public-auto" }, data: { role } }),
+      prisma.chatMember.updateMany({ where: { channelId: params.id, memberId: { in: found.map((m) => m.id) }, role: { in: ["public-auto", "internship-auto"] } }, data: { role } }),
       prisma.chatMember.createMany({ data: found.map((m) => ({ channelId: params.id, memberId: m.id, role })), skipDuplicates: true }),
     ])
     const matched = new Set(found.flatMap((m) => [m.email.toLowerCase(), m.membershipId]))

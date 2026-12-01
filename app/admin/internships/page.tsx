@@ -1,0 +1,215 @@
+import type { Prisma } from "@prisma/client"
+import Link from "next/link"
+import { redirect } from "next/navigation"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { requireAdminSession } from "@/lib/auth/admin"
+import { formatLongDate } from "@/lib/internship-offer"
+import { INTERNSHIP_STATUS_LABELS, INTERNSHIP_TASKS, internshipCheckInSummary, internshipStatus, internshipToday } from "@/lib/internships"
+import { prisma } from "@/lib/prisma"
+import { ManageInternship } from "./manage-internship"
+
+export const dynamic = "force-dynamic"
+
+const pageSize = 25
+
+export default async function AdminInternshipsPage({
+  searchParams,
+}: {
+  searchParams: { q?: string; department?: string; status?: string; mentor?: string; page?: string }
+}) {
+  const { session, authError } = await requireAdminSession(["admin", "editor", "viewer"])
+  if (authError) redirect(authError.status === 401 ? "/admin/login" : "/admin")
+  const role = (session?.user as { role?: string } | undefined)?.role?.toLowerCase()
+  const canManage = role === "admin" || role === "editor"
+
+  const q = typeof searchParams.q === "string" ? searchParams.q.trim().slice(0, 100) : ""
+  const department = typeof searchParams.department === "string" ? searchParams.department.trim().slice(0, 80) : ""
+  const status = searchParams.status
+  const mentor = typeof searchParams.mentor === "string" ? searchParams.mentor.trim().slice(0, 100) : ""
+  const today = internshipToday()
+  const current: Prisma.InternshipWhereInput = {
+    completedAt: null,
+    OR: [{ applicationId: null }, { application: { status: { not: "rejected" } } }],
+  }
+  const statusFilters: Record<string, Prisma.InternshipWhereInput> = {
+    upcoming: { AND: [current, { startDate: { gt: today } }] },
+    active: { AND: [current, { startDate: { lte: today }, OR: [{ endDate: null }, { endDate: { gte: today } }] }] },
+    ended: { AND: [current, { startDate: { lte: today }, endDate: { lt: today } }] },
+    cancelled: { completedAt: null, application: { status: "rejected" } },
+    completed: { completedAt: { not: null } },
+    recommended: { AND: [current, { recommendedAt: { not: null }, mentor: { status: "approved" } }] },
+  }
+  const statusFilter = typeof status === "string" && Object.hasOwn(statusFilters, status) ? status : ""
+  const search = { contains: q.replace(/[\\%_]/g, "\\$&"), mode: "insensitive" as const }
+  const where: Prisma.InternshipWhereInput = {
+    AND: [
+      ...(q ? [{ OR: [{ name: search }, { email: search }, { title: search }] }] : []),
+      ...(department ? [{ department }] : []),
+      ...(statusFilter ? [statusFilters[statusFilter]] : []),
+      ...(mentor ? [{ mentorId: mentor === "unassigned" ? null : mentor }] : []),
+    ],
+  }
+  const [count, departments, mentors, openingDepartments] = await Promise.all([
+    prisma.internship.count({ where }),
+    prisma.internship.findMany({
+      where: { department: { not: null } }, distinct: ["department"], select: { department: true },
+      orderBy: { department: "asc" },
+    }),
+    prisma.mentorProfile.findMany({
+      where: { OR: [{ status: "approved" }, { Internships: { some: {} } }] },
+      select: { id: true, name: true, headline: true, status: true },
+      orderBy: [{ name: "asc" }, { id: "asc" }],
+    }),
+    canManage ? prisma.careerOpening.findMany({
+      where: { type: "internship", department: { not: null } },
+      select: { department: true }, distinct: ["department"], orderBy: { department: "asc" },
+    }) : [],
+  ])
+  const transferDepartments = Array.from(new Map(openingDepartments.flatMap(({ department }) => {
+    const value = department?.trim()
+    return value ? [[value.toLowerCase(), value] as const] : []
+  })).values())
+  const approvedMentors = mentors.filter((item) => item.status === "approved")
+    .map(({ id, name, headline }) => ({ id, name, headline }))
+  const lastPage = Math.max(1, Math.ceil(count / pageSize))
+  const page = Math.max(1, Math.min(Number.parseInt(searchParams.page ?? "", 10) || 1, lastPage))
+  const records = await prisma.internship.findMany({
+    where,
+    orderBy: [{ startDate: "desc" }, { id: "asc" }],
+    skip: (page - 1) * pageSize,
+    take: pageSize,
+    include: {
+      application: { select: { status: true } },
+      mentor: { select: { name: true, status: true } },
+      certificate: { select: { code: true, status: true } },
+      _count: { select: { checkIns: true } },
+      checkIns: { orderBy: { weekStart: "desc" }, take: 5 },
+      transfers: { orderBy: [{ changedAt: "desc" }, { id: "desc" }], take: 5 },
+    },
+  })
+  const pageHref = (next: number) => {
+    const query = new URLSearchParams({ page: String(next) })
+    if (q) query.set("q", q)
+    if (department) query.set("department", department)
+    if (statusFilter) query.set("status", statusFilter)
+    if (mentor) query.set("mentor", mentor)
+    return `/admin/internships?${query}`
+  }
+
+  return (
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">Internships</h1>
+          <p className="text-sm text-muted-foreground">See who accepted an offer and track their onboarding progress.</p>
+        </div>
+        <Button asChild variant="outline"><Link href="/admin/careers">Manage offers in Careers</Link></Button>
+      </header>
+      <Card>
+        <CardContent className="p-4">
+          <form method="get" className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            <div className="space-y-1">
+              <Label htmlFor="roster-search">Find an intern</Label>
+              <Input id="roster-search" name="q" defaultValue={q} maxLength={100} placeholder="Name, email or role" />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="roster-department">Department</Label>
+              <select id="roster-department" name="department" defaultValue={department} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                <option value="">All departments</option>
+                {departments.map(({ department }) => department && <option key={department}>{department}</option>)}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="roster-status">Status</Label>
+              <select id="roster-status" name="status" defaultValue={statusFilter} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                <option value="">All statuses</option>
+                {Object.entries(INTERNSHIP_STATUS_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                <option value="recommended">Completion recommended</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="roster-mentor">Mentor</Label>
+              <select id="roster-mentor" name="mentor" defaultValue={mentor} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                <option value="">All mentors</option>
+                <option value="unassigned">Unassigned</option>
+                {mentors.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </select>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button type="submit">Apply filters</Button>
+              {(q || department || statusFilter || mentor) && <Button asChild variant="ghost"><Link href="/admin/internships">Clear</Link></Button>}
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent className="p-0">
+          <div className="border-b px-4 py-3">
+            <h2 className="font-semibold">Roster</h2>
+            <p className="text-sm text-muted-foreground">{count} {count === 1 ? "internship" : "internships"}</p>
+          </div>
+          {records.length === 0 ? (
+            <p className="p-5 text-sm text-muted-foreground">
+              {q || department || statusFilter || mentor ? "No internships match these filters." : "Accepted internship offers will appear here."}
+            </p>
+          ) : (
+            <ul className="divide-y">
+              {records.map((record) => {
+                const recordStatus = internshipStatus(record, today)
+                const completed = INTERNSHIP_TASKS.filter((task) => record[task]).length
+                const recommended = !!record.recommendedAt && record.mentor?.status === "approved" && recordStatus !== "cancelled" && recordStatus !== "completed"
+                return (
+                  <li key={record.id} className="grid gap-3 px-4 py-4 text-sm lg:grid-cols-4">
+                    <div className="min-w-0">
+                      <p className="font-medium">{record.name}</p>
+                      <p className="break-all text-muted-foreground">{record.email}</p>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="break-words font-medium">{record.title}</p>
+                      <p className="break-words text-muted-foreground">{record.department ?? "No department assigned"}</p>
+                      <p className="break-words text-muted-foreground">{record.mentor ? `Mentor: ${record.mentor.name}` : "No mentor assigned"}</p>
+                    </div>
+                    <div className="text-muted-foreground">
+                      <p>Starts {formatLongDate(record.startDate)}</p>
+                      <p>{record.endDate ? `Ends ${formatLongDate(record.endDate)}` : "End date pending"}</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 lg:flex-col lg:items-start">
+                      <Badge variant={recordStatus === "active" ? "default" : "secondary"}>{INTERNSHIP_STATUS_LABELS[recordStatus]}</Badge>
+                      {recommended && <Badge variant="outline">Completion recommended</Badge>}
+                      <p className="text-muted-foreground">{completed} of {INTERNSHIP_TASKS.length} onboarding tasks complete</p>
+                      <p className="text-muted-foreground">{record._count.checkIns} weekly {record._count.checkIns === 1 ? "check-in" : "check-ins"}</p>
+                      {record.certificate?.status === "active" && (
+                        <Button asChild variant="link" size="sm" className="h-auto p-0"><Link href={`/certificates/${record.certificate.code}`}>View certificate</Link></Button>
+                      )}
+                      <ManageInternship id={record.id} name={record.name} department={record.department} mentorId={record.mentorId}
+                        mentors={approvedMentors} departments={transferDepartments}
+                        checkIns={record.checkIns.map(internshipCheckInSummary)}
+                        transfers={record.transfers.map((item) => ({
+                          id: item.id, fromDepartment: item.fromDepartment, toDepartment: item.toDepartment, date: formatLongDate(item.changedAt),
+                        }))}
+                        canEdit={canManage && recordStatus !== "completed" && recordStatus !== "cancelled"}
+                        canTransfer={recordStatus === "active" || recordStatus === "upcoming"}
+                        canComplete={role === "admin" && (recordStatus === "active" || recordStatus === "ended")}
+                        readyToComplete={recommended && (!record.endDate || record.endDate <= today)} />
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+          {lastPage > 1 && (
+            <nav aria-label="Roster pages" className="flex flex-wrap items-center gap-3 border-t p-4 text-sm">
+              {page > 1 && <Button variant="outline" size="sm" asChild><Link href={pageHref(page - 1)}>Previous</Link></Button>}
+              <span>Page {page} of {lastPage}</span>
+              {page < lastPage && <Button variant="outline" size="sm" asChild><Link href={pageHref(page + 1)}>Next</Link></Button>}
+            </nav>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  )
+}

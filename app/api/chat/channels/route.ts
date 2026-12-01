@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { joinPublicChannels, requireChatMember } from "@/lib/chat"
+import { joinPublicChannels, requireChatMember, syncInternshipChat } from "@/lib/chat"
 import { logError } from "@/lib/logger"
 
 export const dynamic = "force-dynamic"
@@ -11,6 +11,7 @@ export async function GET() {
     const { member, error } = await requireChatMember()
     if (error) return error
 
+    await prisma.$transaction((tx) => syncInternshipChat(tx, member.id, member.email))
     await joinPublicChannels(member.id)
 
     const memberships = await prisma.chatMember.findMany({

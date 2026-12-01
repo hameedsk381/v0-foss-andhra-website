@@ -4,7 +4,7 @@ import { strictRateLimit, getRateLimitIdentifier } from "@/lib/rate-limit"
 import { logError } from "@/lib/logger"
 import { sendAcceptanceConfirmation } from "@/lib/careers-emails"
 import { notifyOfferAccepted } from "@/lib/careers-notify"
-import { addToDomainChannel } from "@/lib/chat"
+import { syncInternshipChat } from "@/lib/chat"
 
 export const dynamic = "force-dynamic"
 
@@ -32,25 +32,55 @@ export async function POST(request: NextRequest, { params }: { params: { token: 
       return NextResponse.json({ error: "This offer has expired. Please contact us." }, { status: 400 })
     }
 
-    await prisma.careerApplication.update({
-      where: { id: offer.id },
-      data: { offerAcceptedAt: new Date(), status: offer.status === "hired" ? "hired" : "accepted" },
-    })
-    await sendAcceptanceConfirmation(
-      { name: offer.name, email: offer.email },
-      offer.CareerOpening?.title ?? "Internship",
-      offer.startDate,
-      !offer.CareerOpening || offer.CareerOpening.type === "internship",
-    )
-    await notifyOfferAccepted(offer.email, offer.CareerOpening?.title ?? "Internship", offer.startDate)
-
-    // Put accepted interns straight into their domain's team channel in member chat.
-    if (offer.CareerOpening?.type === "internship" && offer.CareerOpening.department) {
-      const member = await prisma.member.findFirst({
-        where: { email: { equals: offer.email.trim(), mode: "insensitive" } },
-        select: { id: true },
+    const isInternship = offer.CareerOpening
+      ? offer.CareerOpening.type === "internship"
+      : !!offer.offerRef?.startsWith("FOSSAP/INT/")
+    const startDate = offer.startDate
+    const acceptedAt = new Date()
+    const title = offer.CareerOpening?.title ?? (isInternship ? "Internship" : "FOSS Andhra opportunity")
+    const department = offer.CareerOpening?.department?.trim() || null
+    const accepted = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.careerApplication.updateMany({
+        where: { id: offer.id, offerToken: params.token, offerAcceptedAt: null, updatedAt: offer.updatedAt },
+        data: { offerAcceptedAt: acceptedAt, status: offer.status === "hired" ? "hired" : "accepted" },
       })
-      if (member) await addToDomainChannel(member.id, offer.CareerOpening.department)
+      if (!claimed.count) {
+        const current = await tx.careerApplication.findUnique({ where: { offerToken: params.token } })
+        return current?.offerAcceptedAt && current.status !== "rejected" ? "alreadyAccepted" : "changed"
+      }
+      if (isInternship) {
+        await tx.internship.upsert({
+          where: { applicationId: offer.id },
+          create: {
+            applicationId: offer.id, name: offer.name, email: offer.email.trim().toLowerCase(),
+            title, department, startDate, endDate: offer.endDate, acceptedAt,
+          },
+          update: { startDate, endDate: offer.endDate, acceptedAt },
+        })
+      }
+      return "accepted"
+    })
+    if (accepted === "alreadyAccepted") {
+      return NextResponse.json({ success: true, alreadyAccepted: true })
+    }
+    if (accepted === "changed") {
+      return NextResponse.json({ error: "This offer changed. Reload the letter before accepting." }, { status: 409 })
+    }
+
+    const followUps = await Promise.allSettled([
+      sendAcceptanceConfirmation({ name: offer.name, email: offer.email }, title, startDate, isInternship),
+      notifyOfferAccepted(offer.email, title, startDate),
+      (async () => {
+        if (!isInternship || !department) return
+        const member = await prisma.member.findFirst({
+          where: { email: { equals: offer.email.trim(), mode: "insensitive" } },
+          select: { id: true },
+        })
+        if (member) await prisma.$transaction((tx) => syncInternshipChat(tx, member.id, offer.email))
+      })(),
+    ])
+    for (const result of followUps) {
+      if (result.status === "rejected") logError(result.reason as Error, { context: "career_offer_accept_follow_up" })
     }
     return NextResponse.json({ success: true })
   } catch (error) {

@@ -52,9 +52,12 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
 
     const application = await prisma.careerApplication.findUnique({
       where: { id: params.id },
-      include: { CareerOpening: { select: { title: true, type: true } } },
+      include: { CareerOpening: { select: { title: true, type: true } }, Internship: { select: { completedAt: true } } },
     })
     if (!application) return NextResponse.json({ success: false, error: "Application not found" }, { status: 404 })
+    if (application.Internship?.completedAt && (input.action === "offer" || input.action === "reject")) {
+      return NextResponse.json({ success: false, error: "The associated internship is already completed" }, { status: 409 })
+    }
 
     const roleTitle = application.CareerOpening?.title ?? "FOSS Andhra opportunity"
     // No opening = general application; these are offers for the internship program.
@@ -126,7 +129,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
     for (let attempt = 0; attempt < 3 && !updated; attempt++) {
       try {
         updated = await prisma.careerApplication.update({
-          where: { id: application.id },
+          where: { id: application.id, openingId: application.openingId, updatedAt: application.updatedAt },
           data: {
             status: "offered",
             offerRef: application.offerRef ?? (await nextOfferRef(isInternship ? "FOSSAP/INT" : "FOSSAP/OFF")),
@@ -140,6 +143,9 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
           },
         })
       } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+          return NextResponse.json({ success: false, error: "The application changed. Refresh before issuing the offer." }, { status: 409 })
+        }
         // Reference collision with a concurrent issue: retry with the next number
         if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") || attempt === 2) throw error
       }

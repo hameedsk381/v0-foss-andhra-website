@@ -42,6 +42,7 @@ interface Opening {
 
 interface Application {
   id: string
+  openingId: string | null
   name: string
   email: string
   phone: string
@@ -92,6 +93,15 @@ export default function CareersAdminPage() {
   const [viewing, setViewing] = useState<Application | null>(null)
   const [hrForm, setHrForm] = useState<"interview" | "offer" | null>(null)
   const [hrWorking, setHrWorking] = useState(false)
+  const [internshipId, setInternshipId] = useState("")
+  const [movingInternship, setMovingInternship] = useState(false)
+  const [moveError, setMoveError] = useState("")
+  const internshipChoices = openings.filter((opening) =>
+    opening.type === "internship" && opening.status === "open" && opening.id !== viewing?.openingId,
+  )
+  const internshipLocked = viewing && (
+    viewing.offerRef || viewing.offerToken || viewing.offerAcceptedAt || ["offered", "accepted", "hired"].includes(viewing.status)
+  )
   const [interviewAt, setInterviewAt] = useState("")
   const [interviewNote, setInterviewNote] = useState("")
   const [startDate, setStartDate] = useState("")
@@ -174,6 +184,7 @@ export default function CareersAdminPage() {
   }
 
   const setApplicationStatus = async (a: Application, status: string) => {
+    if (movingInternship) return
     const res = await fetch(`/api/admin/careers/applications/${a.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -188,6 +199,7 @@ export default function CareersAdminPage() {
   }
 
   const runAction = async (a: Application, body: Record<string, unknown>, done: string) => {
+    if (movingInternship) return
     setHrWorking(true)
     try {
       const res = await fetch(`/api/admin/careers/applications/${a.id}/action`, {
@@ -214,7 +226,39 @@ export default function CareersAdminPage() {
     }
   }
 
+  const changeInternship = async (application: Application) => {
+    if (!internshipId || movingInternship || hrWorking) return
+    setMovingInternship(true)
+    setMoveError("")
+    try {
+      const res = await fetch(`/api/admin/careers/applications/${application.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ openingId: internshipId }),
+      })
+      const result = await res.json()
+      if (!res.ok) throw new Error(result.error || "Could not change the internship")
+      setApplications((prev) => prev.map((item) => item.id === application.id ? { ...item, ...result.data } : item))
+      setViewing((current) => current?.id === application.id ? { ...current, ...result.data } : current)
+      setOpenings((prev) => prev.map((opening) => {
+        if (!opening._count) return opening
+        const change = Number(opening.id === result.data.openingId) - Number(opening.id === application.openingId)
+        return change
+          ? { ...opening, _count: { CareerApplication: Math.max(0, opening._count.CareerApplication + change) } }
+          : opening
+      }))
+      setInternshipId("")
+      toast({ title: "Internship updated" })
+    } catch (error) {
+      setMoveError(error instanceof Error ? error.message : "Could not change the internship")
+    } finally {
+      setMovingInternship(false)
+    }
+  }
+
   const openViewer = (a: Application) => {
+    setInternshipId("")
+    setMoveError("")
     setHrForm(null)
     setInterviewAt("")
     setInterviewNote("")
@@ -224,6 +268,7 @@ export default function CareersAdminPage() {
   }
 
   const removeApplication = async (a: Application) => {
+    if (movingInternship) return
     if (!confirm(`Permanently delete the application from ${a.name}? This cannot be undone.`)) return
     const res = await fetch(`/api/admin/careers/applications/${a.id}`, { method: "DELETE" })
     if (res.ok) {
@@ -462,7 +507,7 @@ export default function CareersAdminPage() {
       </Dialog>
 
       {/* Application viewer */}
-      <Dialog open={!!viewing} onOpenChange={(open) => !open && setViewing(null)}>
+      <Dialog open={!!viewing} onOpenChange={(open) => !open && !movingInternship && setViewing(null)}>
         <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
           {viewing && (
             <>
@@ -503,6 +548,36 @@ export default function CareersAdminPage() {
                   </div>
                 )}
               </div>
+              {(!viewing.CareerOpening || viewing.CareerOpening.type === "internship") && (
+                <div className="space-y-2 rounded-lg border bg-muted/30 p-3 text-sm">
+                  <h3 className="font-semibold">Change internship type</h3>
+                  {internshipLocked ? (
+                    <p className="text-muted-foreground">Internship type can be changed before an offer is issued.</p>
+                  ) : internshipChoices.length === 0 ? (
+                    <p className="text-muted-foreground">There are no other open internship roles.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      <Label htmlFor="internship-destination">New internship opening</Label>
+                      <Select value={internshipId} onValueChange={(id) => { setInternshipId(id); setMoveError("") }} disabled={movingInternship || hrWorking}>
+                        <SelectTrigger id="internship-destination">
+                          <SelectValue placeholder="Choose an internship" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {internshipChoices.map((opening) => (
+                            <SelectItem key={opening.id} value={opening.id}>
+                              {opening.title}{opening.department ? ` · ${opening.department}` : ""}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {moveError && <p role="alert" className="text-destructive">{moveError}</p>}
+                      <Button size="sm" variant="outline" onClick={() => changeInternship(viewing)} disabled={!internshipId || movingInternship || hrWorking}>
+                        {movingInternship ? "Moving application…" : "Move application"}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
               <div className="space-y-3 rounded-lg border bg-muted/30 p-3 text-sm">
                 <p className="font-semibold">HR workflow</p>
                 {viewing.interviewAt && <p>Interview: {new Date(viewing.interviewAt).toLocaleString()}</p>}
@@ -612,10 +687,10 @@ export default function CareersAdminPage() {
                 )}
               </div>
               <DialogFooter className="sm:justify-between">
-                <Button variant="outline" className="text-red-600" onClick={() => removeApplication(viewing)}>
+                <Button variant="outline" className="text-red-600" disabled={movingInternship} onClick={() => removeApplication(viewing)}>
                   <Trash2 className="mr-2 h-4 w-4" /> Delete
                 </Button>
-                <Select value={viewing.status} onValueChange={(v) => setApplicationStatus(viewing, v)}>
+                <Select value={viewing.status} onValueChange={(v) => setApplicationStatus(viewing, v)} disabled={movingInternship}>
                   <SelectTrigger className="w-[160px]">
                     <SelectValue />
                   </SelectTrigger>

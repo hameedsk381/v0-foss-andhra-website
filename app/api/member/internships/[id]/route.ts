@@ -1,0 +1,82 @@
+import { Prisma } from "@prisma/client"
+import { NextResponse } from "next/server"
+import { z } from "zod"
+import { internshipToday, internshipWeekStart } from "@/lib/internships"
+import { logError } from "@/lib/logger"
+import { getCurrentMember } from "@/lib/member/session"
+import { prisma } from "@/lib/prisma"
+
+const schema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("check-in"),
+    weekStart: z.iso.date(),
+    workDone: z.string().trim().min(1).max(2000),
+    nextSteps: z.string().trim().min(1).max(2000),
+    blockers: z.string().trim().max(2000),
+  }),
+  z.object({ action: z.literal("feedback"), checkInId: z.string().min(1).max(100), feedback: z.string().trim().min(1).max(2000) }),
+  z.object({ action: z.literal("recommend"), recommended: z.boolean() }),
+])
+
+export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+  try {
+    const member = await getCurrentMember()
+    if (!member) return NextResponse.json({ error: "Sign in to continue" }, { status: 401 })
+    const parsed = schema.safeParse(await request.json().catch(() => null))
+    if (!parsed.success) return NextResponse.json({ error: "Complete the required fields. Each field can contain up to 2,000 characters." }, { status: 400 })
+    const data = parsed.data
+    const email = member.email.trim().toLowerCase()
+    const today = internshipToday()
+    const weekStart = internshipWeekStart(today)
+
+    const result = await prisma.$transaction(async (tx) => {
+      const record = await tx.internship.findFirst({
+        where: {
+          id: params.id,
+          ...(data.action === "check-in" ? { email } : {
+            NOT: { email },
+            mentor: { email: { equals: email, mode: "insensitive" }, status: "approved" },
+          }),
+        },
+        include: { application: { select: { status: true } }, mentor: { select: { name: true } } },
+      })
+      if (!record) return { status: 404, error: "Internship not found" }
+      if (record.application?.status === "rejected" || record.completedAt || record.startDate > today) {
+        return { status: 409, error: "This internship is closed to updates" }
+      }
+
+      if (data.action === "check-in") {
+        if (data.weekStart !== weekStart.toISOString().slice(0, 10)) {
+          return { status: 409, error: "A new check-in week has started. Reload before submitting." }
+        }
+        if (record.endDate && weekStart > record.endDate) return { status: 409, error: "The final check-in week has ended" }
+        const where = { internshipId_weekStart: { internshipId: record.id, weekStart } }
+        const existing = await tx.internshipCheckIn.findUnique({ where, select: { feedbackAt: true } })
+        if (existing?.feedbackAt) return { status: 409, error: "Your mentor has reviewed this check-in" }
+        const fields = { workDone: data.workDone, nextSteps: data.nextSteps, blockers: data.blockers || null }
+        await tx.internshipCheckIn.upsert({ where, create: { internshipId: record.id, weekStart, ...fields }, update: fields })
+        return {}
+      }
+      if (data.action === "feedback") {
+        const feedback = await tx.internshipCheckIn.updateMany({
+          where: { id: data.checkInId, internshipId: record.id },
+          data: { feedback: data.feedback, feedbackBy: record.mentor?.name ?? member.name, feedbackAt: new Date() },
+        })
+        return feedback.count ? {} : { status: 404, error: "Check-in not found" }
+      }
+
+      await tx.internship.update({
+        where: { id: record.id },
+        data: { recommendedAt: data.recommended ? record.recommendedAt ?? new Date() : null },
+      })
+      return {}
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
+    return result.error ? NextResponse.json({ error: result.error }, { status: result.status }) : NextResponse.json({ success: true })
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2034", "P2002"].includes(error.code)) {
+      return NextResponse.json({ error: "The internship changed. Refresh and try again." }, { status: 409 })
+    }
+    logError(error as Error, { context: "internship_member_update", internshipId: params.id })
+    return NextResponse.json({ error: "Could not save your update" }, { status: 500 })
+  }
+}
