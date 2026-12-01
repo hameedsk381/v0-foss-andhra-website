@@ -919,7 +919,7 @@ model ChatMember {
   id         String      @id @default(cuid())
   channelId  String
   memberId   String
-  // member | moderator
+  // member | moderator | public-auto (read tracking, only grants access while public)
   role       String      @default("member")
   lastReadAt DateTime    @default(now())
   joinedAt   DateTime    @default(now())
@@ -943,4 +943,5 @@ model ChatMessage {
   Member      Member?     @relation(fields: [memberId], references: [id], onDelete: SetNull)
 
   @@index([channelId, createdAt])
+  @@index([channelId, deletedAt])
 }

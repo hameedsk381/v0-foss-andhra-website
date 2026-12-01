@@ -22,10 +22,11 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
   try {
     const { authError } = await requireAdminSession(["viewer", "editor", "admin"])
     if (authError) return authError
-    if (!(await groupChannel(params.id))) return NextResponse.json({ success: false, error: "Channel not found" }, { status: 404 })
+    const channel = await groupChannel(params.id)
+    if (!channel) return NextResponse.json({ success: false, error: "Channel not found" }, { status: 404 })
 
     const members = await prisma.chatMember.findMany({
-      where: { channelId: params.id },
+      where: { channelId: params.id, ...(channel.isPublic ? {} : { role: { not: "public-auto" } }) },
       orderBy: { joinedAt: "asc" },
       select: {
         id: true,
@@ -62,14 +63,15 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
       select: { id: true, email: true, membershipId: true },
     })
 
-    const result = await prisma.chatMember.createMany({
-      data: found.map((m) => ({ channelId: params.id, memberId: m.id, role: parsed.data.role ?? "member" })),
-      skipDuplicates: true,
-    })
+    const role = parsed.data.role ?? "member"
+    const [promoted, created] = await prisma.$transaction([
+      prisma.chatMember.updateMany({ where: { channelId: params.id, memberId: { in: found.map((m) => m.id) }, role: "public-auto" }, data: { role } }),
+      prisma.chatMember.createMany({ data: found.map((m) => ({ channelId: params.id, memberId: m.id, role })), skipDuplicates: true }),
+    ])
     const matched = new Set(found.flatMap((m) => [m.email.toLowerCase(), m.membershipId]))
     const notFound = ids.filter((i) => !matched.has(i.toLowerCase()) && !matched.has(i))
 
-    return NextResponse.json({ success: true, data: { added: result.count, notFound } })
+    return NextResponse.json({ success: true, data: { added: promoted.count + created.count, notFound } })
   } catch (error) {
     logError(error as Error, { context: "admin_chat_members_add" })
     return NextResponse.json({ success: false, error: "Failed to add members" }, { status: 500 })

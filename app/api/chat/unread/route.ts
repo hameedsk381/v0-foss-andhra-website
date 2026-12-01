@@ -11,13 +11,13 @@ export async function GET() {
     if (!member?.active) return NextResponse.json({ success: true, data: { unread: 0 } })
 
     const memberships = await prisma.chatMember.findMany({
-      where: { memberId: member.id, ChatChannel: { archived: false } },
+      where: { memberId: member.id, ChatChannel: { archived: false }, OR: [{ role: { not: "public-auto" } }, { ChatChannel: { isPublic: true } }] },
       select: { channelId: true, lastReadAt: true },
     })
     const counts = await Promise.all(
       memberships.map((m) =>
         prisma.chatMessage.count({
-          where: { channelId: m.channelId, createdAt: { gt: m.lastReadAt }, deletedAt: null, NOT: { memberId: member.id } },
+          where: { channelId: m.channelId, createdAt: { gt: m.lastReadAt }, deletedAt: null, OR: [{ memberId: null }, { memberId: { not: member.id } }] },
         }),
       ),
     )

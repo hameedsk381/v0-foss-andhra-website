@@ -37,13 +37,13 @@ export async function getAccessibleChannel(channelId: string, memberId: string) 
   const membership = await prisma.chatMember.findUnique({
     where: { channelId_memberId: { channelId, memberId } },
   })
-  if (membership) return { channel, membership }
+  if (membership && (channel.isPublic || membership.role !== "public-auto")) return { channel, membership }
   if (!channel.isPublic || channel.kind !== "channel") return null
 
   const created = await prisma.chatMember.upsert({
     where: { channelId_memberId: { channelId, memberId } },
     update: {},
-    create: { channelId, memberId },
+    create: { channelId, memberId, role: "public-auto" },
   })
   return { channel, membership: created }
 }
@@ -56,7 +56,7 @@ export async function joinPublicChannels(memberId: string) {
   })
   if (publics.length === 0) return
   await prisma.chatMember.createMany({
-    data: publics.map((c) => ({ channelId: c.id, memberId })),
+    data: publics.map((c) => ({ channelId: c.id, memberId, role: "public-auto" })),
     skipDuplicates: true,
   })
 }
@@ -90,12 +90,13 @@ export async function addToDomainChannel(memberId: string, domain: string | null
           domain: domain.trim(),
         },
       })
+      if (channel.archived || channel.isPublic || channel.kind !== "channel" || channel.domain?.toLowerCase() !== domain.trim().toLowerCase()) return
       channelIds = [channel.id]
     }
-    await prisma.chatMember.createMany({
-      data: channelIds.map((channelId) => ({ channelId, memberId })),
-      skipDuplicates: true,
-    })
+    await prisma.$transaction([
+      prisma.chatMember.updateMany({ where: { channelId: { in: channelIds }, memberId, role: "public-auto" }, data: { role: "member" } }),
+      prisma.chatMember.createMany({ data: channelIds.map((channelId) => ({ channelId, memberId })), skipDuplicates: true }),
+    ])
   } catch (error) {
     logError(error as Error, { context: "chat_add_domain_channel", domain })
   }

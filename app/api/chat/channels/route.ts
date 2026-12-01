@@ -14,11 +14,11 @@ export async function GET() {
     await joinPublicChannels(member.id)
 
     const memberships = await prisma.chatMember.findMany({
-      where: { memberId: member.id, ChatChannel: { archived: false } },
+      where: { memberId: member.id, ChatChannel: { archived: false }, OR: [{ role: { not: "public-auto" } }, { ChatChannel: { isPublic: true } }] },
       include: {
         ChatChannel: {
           include: {
-            ChatMember: { select: { memberId: true, Member: { select: { name: true } } } },
+            ChatMember: { select: { memberId: true, role: true, Member: { select: { name: true } } } },
           },
         },
       },
@@ -32,7 +32,7 @@ export async function GET() {
             channelId: c.id,
             createdAt: { gt: m.lastReadAt },
             deletedAt: null,
-            NOT: { memberId: member.id },
+            OR: [{ memberId: null }, { memberId: { not: member.id } }],
           },
         })
         const other = c.kind === "dm" ? c.ChatMember.find((x) => x.memberId !== member.id) : null
@@ -42,7 +42,7 @@ export async function GET() {
           name: c.kind === "dm" ? other?.Member.name ?? "Former member" : c.name,
           description: c.description,
           isPublic: c.isPublic,
-          memberCount: c.ChatMember.length,
+          memberCount: c.isPublic ? c.ChatMember.length : c.ChatMember.filter((entry) => entry.role !== "public-auto").length,
           unread,
           lastMessageAt: c.lastMessageAt?.toISOString() ?? null,
         }
