@@ -30,6 +30,7 @@ import {
   Package,
   Handshake,
   Trophy,
+  MessagesSquare,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -61,6 +62,7 @@ const navSections: { label: string; items: { href: string; label: string; icon: 
     items: [
       { href: "/admin/members", label: "Members", icon: Users },
       { href: "/admin/careers", label: "Careers", icon: Briefcase },
+      { href: "/admin/chat", label: "Member Chat", icon: MessagesSquare },
       { href: "/admin/mentors", label: "Mentorship", icon: Users },
       { href: "/admin/certificates", label: "Certificates", icon: Award },
     ],

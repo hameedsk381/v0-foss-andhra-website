@@ -247,6 +247,8 @@ model Member {
   websiteUrl      String?
 
   LearningProgress LearningProgress[]
+  ChatMember       ChatMember[]
+  ChatMessage      ChatMessage[]
 
   @@index([status])
   @@index([expiryDate])
@@ -888,4 +890,57 @@ model Team {
 
   @@index([hackathonId])
   @@index([status])
+}
+
+// Member chat (Teams-style): group channels and one-to-one direct messages.
+model ChatChannel {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String?
+  // channel | dm
+  kind        String   @default("channel")
+  // Public channels are open to every active member (e.g. #general); others are admin-assigned.
+  isPublic    Boolean  @default(false)
+  // Opening department (e.g. "DevOps"): interns who accept that offer are auto-added.
+  domain      String?
+  archived    Boolean  @default(false)
+  lastMessageAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  ChatMember  ChatMember[]
+  ChatMessage ChatMessage[]
+
+  @@index([kind])
+  @@index([domain])
+}
+
+model ChatMember {
+  id         String      @id @default(cuid())
+  channelId  String
+  memberId   String
+  // member | moderator
+  role       String      @default("member")
+  lastReadAt DateTime    @default(now())
+  joinedAt   DateTime    @default(now())
+  ChatChannel ChatChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  Member      Member      @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, memberId])
+  @@index([memberId])
+}
+
+model ChatMessage {
+  id         String    @id @default(cuid())
+  channelId  String
+  // null = posted by an admin (shown as authorName)
+  memberId   String?
+  authorName String
+  body       String
+  deletedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  ChatChannel ChatChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  Member      Member?     @relation(fields: [memberId], references: [id], onDelete: SetNull)
+
+  @@index([channelId, createdAt])
 }

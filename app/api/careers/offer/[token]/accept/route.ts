@@ -4,6 +4,7 @@ import { strictRateLimit, getRateLimitIdentifier } from "@/lib/rate-limit"
 import { logError } from "@/lib/logger"
 import { sendAcceptanceConfirmation } from "@/lib/careers-emails"
 import { notifyOfferAccepted } from "@/lib/careers-notify"
+import { addToDomainChannel } from "@/lib/chat"
 
 export const dynamic = "force-dynamic"
 
@@ -17,7 +18,7 @@ export async function POST(request: NextRequest, { params }: { params: { token: 
     }
     const offer = await prisma.careerApplication.findUnique({
       where: { offerToken: params.token },
-      include: { CareerOpening: { select: { title: true, type: true } } },
+      include: { CareerOpening: { select: { title: true, type: true, department: true } } },
     })
     if (!offer || !offer.startDate) return NextResponse.json({ error: "Offer not found" }, { status: 404 })
 
@@ -42,6 +43,15 @@ export async function POST(request: NextRequest, { params }: { params: { token: 
       !offer.CareerOpening || offer.CareerOpening.type === "internship",
     )
     await notifyOfferAccepted(offer.email, offer.CareerOpening?.title ?? "Internship", offer.startDate)
+
+    // Put accepted interns straight into their domain's team channel in member chat.
+    if (offer.CareerOpening?.type === "internship" && offer.CareerOpening.department) {
+      const member = await prisma.member.findFirst({
+        where: { email: { equals: offer.email.trim(), mode: "insensitive" } },
+        select: { id: true },
+      })
+      if (member) await addToDomainChannel(member.id, offer.CareerOpening.department)
+    }
     return NextResponse.json({ success: true })
   } catch (error) {
     if (error instanceof Response) return error

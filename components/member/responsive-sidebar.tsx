@@ -16,6 +16,7 @@ import {
   Settings,
   Award,
   Briefcase,
+  MessagesSquare,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -26,6 +27,7 @@ const navItems = [
   { href: "/member", label: "Dashboard", icon: LayoutDashboard },
   { href: "/member/profile", label: "Profile", icon: User },
   { href: "/member/resources", label: "Resources", icon: FileText },
+  { href: "/member/chat", label: "Chat", icon: MessagesSquare },
   { href: "/member/applications", label: "My Applications", icon: Briefcase },
   { href: "/member/notifications", label: "Notifications", icon: Bell },
   { href: "/member/certificates", label: "Certificates", icon: Award },
@@ -38,20 +40,35 @@ export function MemberResponsiveSidebar() {
   const pathname = usePathname()
   const { data: session } = useSession()
   const [unread, setUnread] = useState(0)
+  const [chatUnread, setChatUnread] = useState(0)
 
-  // Unread badge for the Notifications item; refreshed on navigation.
+  // Unread badges for Notifications and Chat; refreshed on navigation and every 30s.
   useEffect(() => {
     let cancelled = false
-    fetch("/api/notifications")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!cancelled && d?.data) setUnread(d.data.unreadCount ?? 0)
-      })
-      .catch(() => undefined)
+    const refresh = () => {
+      fetch("/api/notifications")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (!cancelled && d?.data) setUnread(d.data.unreadCount ?? 0)
+        })
+        .catch(() => undefined)
+      fetch("/api/chat/unread")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (!cancelled && d?.data) setChatUnread(d.data.unread ?? 0)
+        })
+        .catch(() => undefined)
+    }
+    refresh()
+    const t = window.setInterval(() => document.visibilityState === "visible" && refresh(), 30000)
     return () => {
       cancelled = true
+      window.clearInterval(t)
     }
   }, [pathname])
+
+  const badgeFor = (href: string) =>
+    href === "/member/notifications" ? unread : href === "/member/chat" && !pathname.startsWith("/member/chat") ? chatUnread : 0
 
   useEffect(() => {
     setIsMobileMenuOpen(false)
@@ -130,9 +147,9 @@ export function MemberResponsiveSidebar() {
               >
                 <Icon className="h-5 w-5" />
                 <span>{item.label}</span>
-                {item.href === "/member/notifications" && unread > 0 && (
+                {badgeFor(item.href) > 0 && (
                   <span className="ml-auto rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
-                    {unread > 99 ? "99+" : unread}
+                    {badgeFor(item.href) > 99 ? "99+" : badgeFor(item.href)}
                   </span>
                 )}
               </Link>
