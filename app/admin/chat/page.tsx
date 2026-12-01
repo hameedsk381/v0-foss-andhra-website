@@ -291,15 +291,15 @@ export default function AdminChatPage() {
       </div>
 
       <div className="grid items-start gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
-        <Card className="border-teal-950 bg-teal-950 text-white">
+        <Card className="border-border bg-background text-foreground">
           <CardContent className="space-y-3 p-3">
-            <h2 className="px-2 text-sm font-semibold text-teal-100">Channels</h2>
+            <h2 className="px-2 text-sm font-semibold text-muted-foreground">Channels</h2>
             <div className="relative">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-teal-100" aria-hidden="true" />
-              <Input aria-label="Find a channel" placeholder="Find a channel" value={channelQuery} onChange={(event) => setChannelQuery(event.target.value)} className="border-white/20 bg-white/10 pl-9 text-white placeholder:text-teal-100" />
+              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+              <Input aria-label="Find a channel" placeholder="Find a channel" value={channelQuery} onChange={(event) => setChannelQuery(event.target.value)} className="border-input bg-card pl-9 text-foreground placeholder:text-muted-foreground" />
             </div>
             <Label htmlFor="channel-filter" className="sr-only">Channel status</Label>
-            <select id="channel-filter" value={channelFilter} onChange={(event) => setChannelFilter(event.target.value)} className="h-10 w-full rounded-md border border-white/20 bg-teal-950 px-3 text-sm text-white">
+            <select id="channel-filter" value={channelFilter} onChange={(event) => setChannelFilter(event.target.value)} className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground">
               <option value="active">Active channels</option>
               <option value="archived">Archived channels</option>
               <option value="all">All channels</option>
@@ -307,9 +307,9 @@ export default function AdminChatPage() {
             {listError && <div role="alert" className="space-y-2 p-2 text-sm"><p>{listError}</p><Button size="sm" variant="secondary" onClick={loadChannels}>Retry</Button></div>}
             <div className="max-h-64 space-y-1 overflow-y-auto xl:max-h-[60vh]">
             {loading ? (
-              <p role="status" className="p-3 text-sm text-teal-100">Loading channels…</p>
+              <p role="status" className="p-3 text-sm text-muted-foreground">Loading channels…</p>
             ) : filteredChannels.length === 0 ? (
-              !listError && <p className="p-3 text-sm text-teal-100">{channels.length ? "No matching channels." : "No channels yet."}</p>
+              !listError && <p className="p-3 text-sm text-muted-foreground">{channels.length ? "No matching channels." : "No channels yet."}</p>
             ) : (
               filteredChannels.map((c) => (
                 <button
@@ -319,7 +319,7 @@ export default function AdminChatPage() {
                   aria-current={c.id === selectedId ? "true" : undefined}
                   className={cn(
                     "flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm",
-                    c.id === selectedId ? "bg-white/15 font-semibold" : "hover:bg-white/10",
+                    c.id === selectedId ? "bg-primary/10 font-semibold text-primary" : "hover:bg-muted",
                   )}
                 >
                   {c.archived ? <Archive className="h-4 w-4 shrink-0" /> : c.isPublic ? <Hash className="h-4 w-4 shrink-0" /> : <Lock className="h-4 w-4 shrink-0" />}
@@ -327,7 +327,7 @@ export default function AdminChatPage() {
                   {c.isPublic ? (
                     <Badge variant="secondary">All</Badge>
                   ) : (
-                    <span className="text-xs text-teal-100">Private</span>
+                    <span className="text-xs text-muted-foreground">Private</span>
                   )}
                 </button>
               ))

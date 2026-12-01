@@ -434,20 +434,20 @@ export default function MemberChatPage() {
       aria-current={c.id === activeId ? "true" : undefined}
       className={cn(
         "flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm transition-colors",
-        c.id === activeId ? "bg-white/15 font-semibold text-white" : "text-teal-50 hover:bg-white/10",
+        c.id === activeId ? "bg-primary/10 font-semibold text-primary" : "text-foreground hover:bg-muted",
         c.unread > 0 && c.id !== activeId && "font-semibold",
       )}
     >
       {c.kind === "channel" ? (
         c.isPublic ? <Hash className="h-4 w-4 shrink-0" /> : <Lock className="h-4 w-4 shrink-0" />
       ) : (
-        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs font-semibold text-white">
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">
           {initials(c.name)}
         </span>
       )}
       <span className="min-w-0 flex-1 truncate">{c.name}</span>
       {c.unread > 0 && c.id !== activeId && (
-        <span className="rounded-full bg-teal-100 px-2 py-0.5 text-xs font-semibold text-teal-950">
+        <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
           {c.unread > 99 ? "99+" : c.unread}
         </span>
       )}
@@ -457,21 +457,21 @@ export default function MemberChatPage() {
   return (
     <div className="flex h-[calc(100dvh-5rem)] min-h-0 overflow-hidden rounded-xl border bg-card lg:h-[calc(100dvh-3rem)]">
       {/* Conversation navigation */}
-      <aside className={cn("w-full shrink-0 flex-col bg-teal-950 text-white md:flex md:w-72", activeId ? "hidden" : "flex")}>
-        <div className="flex min-h-16 items-center justify-between gap-2 border-b border-white/15 px-4 pl-14 lg:pl-4">
+      <aside className={cn("w-full shrink-0 flex-col border-r bg-background text-foreground md:flex md:w-72", activeId ? "hidden" : "flex")}>
+        <div className="flex min-h-16 items-center justify-between gap-2 border-b border-border px-4 pl-14 lg:pl-4">
           <h1 className="text-lg font-semibold">Member chat</h1>
-          <Button size="icon" variant="ghost" className="h-11 w-11 hover:bg-white/15 hover:text-white" onClick={() => setDmOpen(true)} aria-label="New direct message">
+          <Button size="icon" variant="ghost" className="h-11 w-11 hover:bg-muted hover:text-foreground" onClick={() => setDmOpen(true)} aria-label="New direct message">
             <MessageSquarePlus className="h-5 w-5" />
           </Button>
         </div>
-        <div className="space-y-2 border-b border-white/15 p-3">
+        <div className="space-y-2 border-b border-border p-3">
           <div className="relative">
-            <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-teal-100" />
+            <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input aria-label="Find a conversation" placeholder="Find a conversation" value={conversationQuery}
-              onChange={(event) => setConversationQuery(event.target.value)} className="h-11 border-white/20 bg-white/10 pl-9 text-white placeholder:text-teal-100" />
+              onChange={(event) => setConversationQuery(event.target.value)} className="h-11 border-input bg-card pl-9 text-foreground placeholder:text-muted-foreground" />
           </div>
           <button type="button" aria-pressed={unreadOnly} onClick={() => setUnreadOnly(!unreadOnly)}
-            className={cn("min-h-11 rounded-lg px-3 text-sm font-medium hover:bg-white/15", unreadOnly && "bg-white/15")}>
+            className={cn("min-h-11 rounded-lg px-3 text-sm font-medium hover:bg-muted", unreadOnly && "bg-primary/10 text-primary")}>
             Unread only
           </button>
         </div>
@@ -483,13 +483,13 @@ export default function MemberChatPage() {
             <div key={key}>
               <button type="button" aria-expanded={!collapsed[key]} aria-controls={`chat-list-${key}`}
                 onClick={() => setCollapsed((prev) => ({ ...prev, [key]: !prev[key] }))}
-                className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold text-teal-100 hover:bg-white/10">
+                className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold text-muted-foreground hover:bg-muted">
                 <ChevronDown className={cn("h-4 w-4", collapsed[key] && "-rotate-90")} />
                 {label}
               </button>
               <div id={`chat-list-${key}`} hidden={collapsed[key]}>
                 {items.length ? items.map(listItem) : (
-                  <p className="px-3 py-2 text-xs text-teal-100">
+                  <p className="px-3 py-2 text-xs text-muted-foreground">
                     {unreadOnly || conversationQuery.trim() ? "No matching conversations." : empty}
                   </p>
                 )}
@@ -596,7 +596,7 @@ export default function MemberChatPage() {
                           <button
                             type="button"
                             onClick={() => removeMessage(m)}
-                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-red-600 md:opacity-0 md:focus:opacity-100 md:group-hover:opacity-100"
+                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-destructive md:opacity-0 md:focus:opacity-100 md:group-hover:opacity-100"
                             aria-label="Delete message"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -641,7 +641,7 @@ export default function MemberChatPage() {
                 </Button>
               </div>
               <p aria-live="polite" className="mt-1 text-xs text-muted-foreground">
-                {sendError ? <span className="text-red-600">{sendError}</span> : "Enter to send · Shift+Enter for a new line"}
+                {sendError ? <span className="text-destructive">{sendError}</span> : "Enter to send · Shift+Enter for a new line"}
               </p>
             </form>
           </>
