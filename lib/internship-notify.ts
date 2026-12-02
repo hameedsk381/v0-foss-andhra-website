@@ -3,6 +3,7 @@ import { sendEmail } from "@/lib/email"
 import { logError } from "@/lib/logger"
 import { baseUrl } from "@/lib/internship-offer"
 import { internshipChatPlacement } from "@/lib/internships"
+import { sendPushToUser } from "@/lib/push-notifications"
 
 type Notice = { type: string; title: string; message: string; link: string }
 const escape = (value: string) => value.replace(/[&<>"']/g, (character) => (
@@ -20,6 +21,16 @@ async function deliver(email: string, userId: string | undefined, notice: Notice
     html: `<p>${escape(notice.message)}</p><p><a href="${escape(url)}">Open FOSS Andhra</a></p>`,
     text: `${notice.message}\n\nOpen FOSS Andhra: ${url}`,
   }))
+  if (sendMail && userId && process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
+    actions.push(sendPushToUser(userId, {
+      title: "FOSS Andhra Internships",
+      message: "You have a new internship update.",
+      url: notice.link,
+      icon: "/android-chrome-192x192.png",
+      badge: "/android-chrome-192x192.png",
+      type: notice.type,
+    }))
+  }
   for (const result of await Promise.allSettled(actions)) {
     if (result.status === "rejected") logError(result.reason as Error, { context: "internship_notification_delivery", type: notice.type })
   }

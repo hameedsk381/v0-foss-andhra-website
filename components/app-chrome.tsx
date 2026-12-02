@@ -11,13 +11,12 @@ interface AppChromeProps {
   footer?: React.ReactNode
 }
 
-const APP_SHELL_PREFIXES = ["/admin", "/member"]
-
 export function AppChrome({ children, footer }: AppChromeProps) {
   const pathname = usePathname()
-  const isAppShellRoute = APP_SHELL_PREFIXES.some((prefix) => pathname.startsWith(prefix))
 
-  if (isAppShellRoute) {
+  if (pathname === "/member" || pathname.startsWith("/member/")) return <>{children}</>
+
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     return (
       <>
         <main id="main-content" className="flex-1">

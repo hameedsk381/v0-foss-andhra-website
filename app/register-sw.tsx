@@ -7,7 +7,7 @@ export function RegisterSW() {
     if (
       typeof window !== "undefined" &&
       "serviceWorker" in navigator &&
-      process.env.NODE_ENV === "production"
+      (process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_ENABLE_LOCAL_PWA === "1")
     ) {
       navigator.serviceWorker
         .register("/sw.js")

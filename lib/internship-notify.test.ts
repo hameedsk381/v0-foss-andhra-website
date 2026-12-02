@@ -1,9 +1,10 @@
-import { beforeEach, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { notifyInternshipChannel, notifyInternshipPerson } from "./internship-notify"
 
-const mocks = vi.hoisted(() => ({ send: vi.fn(), create: vi.fn(), recent: vi.fn(), placements: vi.fn(), members: vi.fn(), member: vi.fn() }))
+const mocks = vi.hoisted(() => ({ send: vi.fn(), push: vi.fn(), create: vi.fn(), recent: vi.fn(), placements: vi.fn(), members: vi.fn(), member: vi.fn() }))
 vi.mock("@/lib/email", () => ({ sendEmail: mocks.send }))
 vi.mock("@/lib/logger", () => ({ logError: vi.fn() }))
+vi.mock("@/lib/push-notifications", () => ({ sendPushToUser: mocks.push }))
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     internship: { findMany: mocks.placements },
@@ -19,6 +20,20 @@ beforeEach(() => {
   mocks.placements.mockResolvedValue([{ email: "intern@example.test" }])
   mocks.members.mockResolvedValue([{ id: "intern", email: "intern@example.test" }])
   mocks.recent.mockResolvedValue([])
+})
+afterEach(() => vi.unstubAllEnvs())
+
+it("sends a generic push alert linked to the signed-in workspace", async () => {
+  vi.stubEnv("VAPID_PUBLIC_KEY", "configured")
+  vi.stubEnv("VAPID_PRIVATE_KEY", "configured")
+  mocks.member.mockResolvedValue({ id: "intern", status: "active", emailVerified: new Date() })
+  const link = "/member/internships?focus=reports-internship"
+  await notifyInternshipPerson("intern@example.test", {
+    type: "internship_feedback", title: "Feedback", message: "Review your report.", link,
+  })
+  expect(mocks.push).toHaveBeenCalledWith("intern", expect.objectContaining({
+    title: "FOSS Andhra Internships", message: "You have a new internship update.", url: link,
+  }))
 })
 
 it("emails internship announcements and creates a portal notification even during chat cooldown", async () => {

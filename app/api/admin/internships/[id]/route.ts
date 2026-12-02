@@ -106,13 +106,13 @@ export async function PATCH(request: Request, { params }: { params: { id: string
           ? `Your current department is ${result.department}. Open My Internships for details.`
           : result.mentorName ? `${result.mentorName} is your assigned mentor. Open My Internships for details.`
           : "Open My Internships to see your current mentor assignment.",
-        link: "/member/internships",
+        link: `/member/internships?${new URLSearchParams({ focus: `placement-${params.id}` })}`,
       }),
       result.mentorEmail && notifyInternshipPerson(result.mentorEmail, {
         type: "internship_mentor_assignment",
         title: "An intern has been assigned to you",
         message: "Open Mentor Workspace to see the assignment and review activity.",
-        link: "/member/internships/mentor",
+        link: `/member/internships/mentor?${new URLSearchParams({ focus: `placement-${params.id}` })}`,
       }),
     ])
     return NextResponse.json({ success: true })

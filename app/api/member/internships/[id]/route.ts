@@ -108,7 +108,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
         type: daily ? "internship_activity" : "internship_check_in",
         title: daily ? "New internship activity report" : "New weekly internship check-in",
         message: `${member.name} submitted a ${daily ? "daily activity report" : "weekly check-in"}. Review it in Mentor Workspace.`,
-        link: "/member/internships/mentor",
+        link: `/member/internships/mentor?${new URLSearchParams({ focus: `${daily ? "activity" : "reports"}-${params.id}` })}`,
       })
     }
     if (result.internEmail) {
@@ -117,7 +117,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
         type: feedback ? "internship_feedback" : "internship_recommended",
         title: feedback ? "Your mentor left feedback" : "Your mentor recommended completion",
         message: feedback ? "Open My Internships to read your mentor’s feedback." : "Admin approval is the next step. You can follow the status in My Internships.",
-        link: "/member/internships",
+        link: `/member/internships?${new URLSearchParams({ focus: `${feedback ? "reports" : "placement"}-${params.id}` })}`,
       })
     }
     return NextResponse.json({ success: true })

@@ -2,7 +2,7 @@
 // Bumped to v2: v1 precached and served '/', '/events' and '/blog' cache-first, so returning
 // visitors kept seeing stale pages (e.g. new blog posts never appeared). Old caches are
 // deleted on activate.
-const CACHE_NAME = 'foss-andhra-v2'
+const CACHE_NAME = 'foss-andhra-v3'
 const OFFLINE_URL = '/offline'
 
 // Install event - cache essential resources
@@ -179,7 +179,13 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close()
 
   const action = event.action
-  const url = event.notification.data?.url || '/'
+  let url = self.location.origin
+  try {
+    const target = new URL(event.notification.data?.url || '/', self.location.origin)
+    if (target.origin === self.location.origin) url = target.href
+  } catch {
+    // Invalid paths open the site homepage.
+  }
 
   if (action === 'close') {
     return

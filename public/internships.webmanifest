@@ -1,0 +1,15 @@
+{
+  "id": "/member/internships",
+  "name": "FOSS Andhra Internships",
+  "short_name": "FOSS Internships",
+  "description": "Daily activity, weekly check-ins and mentor feedback for FOSS Andhra interns.",
+  "start_url": "/member/internships",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#faf7f0",
+  "theme_color": "#005ca8",
+  "icons": [
+    { "src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

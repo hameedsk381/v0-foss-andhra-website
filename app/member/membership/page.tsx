@@ -1,5 +1,6 @@
 "use client"
 
+import { MemberPageHeading } from "@/components/member/page-heading"
 import { useEffect, useState, useRef } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -62,16 +63,13 @@ export default function MembershipPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900">My Membership</h1>
-        <p className="text-gray-600 mt-1">View and manage your membership details</p>
-      </div>
+      <MemberPageHeading title="My membership" description="View your digital card, benefits, and renewal options." />
 
       {/* Digital Membership Card */}
-      <Card ref={cardRef} className="max-w-2xl mx-auto">
+      <Card ref={cardRef} className="max-w-3xl">
         <CardContent className="pt-6">
-          <div className="bg-gradient-to-br from-primary to-primary/80 rounded-lg p-8 text-white">
-            <div className="flex items-start justify-between mb-6">
+          <div className="rounded-lg bg-primary p-4 text-primary-foreground sm:p-6">
+            <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2 mb-2">
                   <CreditCard className="h-6 w-6" />
@@ -84,17 +82,17 @@ export default function MembershipPage() {
               </Badge>
             </div>
 
-            <div className="grid grid-cols-3 gap-6">
-              <div className="col-span-2 space-y-4">
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="min-w-0 space-y-4 sm:col-span-2">
                 <div>
                   <p className="text-xs text-blue-100 uppercase tracking-wide">Member Name</p>
                   <p className="text-xl font-bold">{memberData?.name}</p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <p className="text-xs text-blue-100 uppercase tracking-wide">Membership ID</p>
-                    <p className="text-sm font-mono font-semibold">{memberData?.membershipId}</p>
+                    <p className="break-all font-mono text-sm font-semibold">{memberData?.membershipId}</p>
                   </div>
                   <div>
                     <p className="text-xs text-blue-100 uppercase tracking-wide">Type</p>
@@ -102,7 +100,7 @@ export default function MembershipPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <p className="text-xs text-blue-100 uppercase tracking-wide">Join Date</p>
                     <p className="text-sm">
@@ -131,7 +129,7 @@ export default function MembershipPage() {
       </Card>
 
       {/* Print Button */}
-      <div className="max-w-2xl mx-auto">
+      <div className="max-w-3xl">
         <Button onClick={printCard} className="w-full">
           <Download className="h-4 w-4 mr-2" />
           Print Membership Card
@@ -139,7 +137,7 @@ export default function MembershipPage() {
       </div>
 
       {/* Membership Info */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-2xl mx-auto">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl">
         <Card>
           <CardHeader>
             <CardTitle className="text-lg">Status</CardTitle>
@@ -172,8 +170,8 @@ export default function MembershipPage() {
       </div>
 
       {/* Renewal */}
-      {!isActive || daysUntilExpiry < 30 && (
-        <Card className="max-w-2xl mx-auto border-yellow-200 bg-yellow-50">
+      {(!isActive || daysUntilExpiry < 30) && (
+        <Card className="max-w-3xl border-yellow-200 bg-yellow-50">
           <CardContent className="pt-6">
             <h3 className="font-semibold text-yellow-900 mb-2">
               {isActive ? "Renewal Reminder" : "Membership Inactive"}

@@ -12,36 +12,33 @@ export function PushSubscription() {
   const { toast } = useToast()
 
   useEffect(() => {
-    checkSupport()
-    checkSubscription()
+    const supported = "serviceWorker" in navigator && "PushManager" in window
+    setIsSupported(supported)
+    if (!supported) {
+      setIsLoading(false)
+      return
+    }
+    const controller = new AbortController()
+    async function check() {
+      try {
+        const registration = await navigator.serviceWorker.getRegistration()
+        const subscription = await registration?.pushManager.getSubscription()
+        if (!subscription) return
+        const query = new URLSearchParams({ endpoint: subscription.endpoint })
+        const response = await fetch(`/api/push/subscribe?${query}`, { signal: controller.signal })
+        if (response.ok) {
+          const result = await response.json()
+          if (!controller.signal.aborted) setIsSubscribed(result.subscribed === true)
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) console.error("Error checking subscription:", error)
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false)
+      }
+    }
+    void check()
+    return () => controller.abort()
   }, [])
-
-  const checkSupport = () => {
-    if (
-      typeof window !== "undefined" &&
-      "serviceWorker" in navigator &&
-      "PushManager" in window
-    ) {
-      setIsSupported(true)
-    } else {
-      setIsSupported(false)
-      setIsLoading(false)
-    }
-  }
-
-  const checkSubscription = async () => {
-    if (!isSupported) return
-
-    try {
-      const registration = await navigator.serviceWorker.ready
-      const subscription = await registration.pushManager.getSubscription()
-      setIsSubscribed(!!subscription)
-    } catch (error) {
-      console.error("Error checking subscription:", error)
-    } finally {
-      setIsLoading(false)
-    }
-  }
 
   const subscribe = async () => {
     if (!isSupported) {
@@ -65,10 +62,11 @@ export function PushSubscription() {
       }
 
       // Register service worker
-      const registration = await navigator.serviceWorker.ready
+      const registration = await navigator.serviceWorker.getRegistration()
+      if (!registration?.active) throw new Error("Reload the page and try again once the app is ready.")
 
       // Subscribe to push
-      const subscription = await registration.pushManager.subscribe({
+      const subscription = await registration.pushManager.getSubscription() ?? await registration.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(publicKey),
       })
@@ -117,11 +115,7 @@ export function PushSubscription() {
       const subscription = await registration.pushManager.getSubscription()
 
       if (subscription) {
-        // Unsubscribe from push
-        await subscription.unsubscribe()
-
-        // Remove from server
-        await fetch("/api/push/subscribe", {
+        const response = await fetch("/api/push/subscribe", {
           method: "DELETE",
           headers: {
             "Content-Type": "application/json",
@@ -130,6 +124,8 @@ export function PushSubscription() {
             endpoint: subscription.endpoint,
           }),
         })
+        if (!response.ok) throw new Error("Failed to remove subscription")
+        await subscription.unsubscribe()
 
         setIsSubscribed(false)
         toast({

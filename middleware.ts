@@ -76,8 +76,9 @@ export default async function middleware(req: NextRequest) {
   if (pathname.startsWith("/member")) {
     if (!isAuthenticated) {
       if (pathname === "/member/internships" || pathname === "/member/internships/mentor" || pathname === "/member/chat") {
-        const channel = pathname === "/member/chat" ? req.nextUrl.searchParams.get("channel") : null
-        const callbackUrl = channel ? `${pathname}?${new URLSearchParams({ channel })}` : pathname
+        const key = pathname === "/member/chat" ? "channel" : "focus"
+        const target = req.nextUrl.searchParams.get(key)
+        const callbackUrl = target ? `${pathname}?${new URLSearchParams({ [key]: target })}` : pathname
         return redirectTo(`/login?${new URLSearchParams({ callbackUrl })}`, req)
       }
       return redirectTo("/login", req)

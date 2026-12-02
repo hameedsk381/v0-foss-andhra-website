@@ -1,5 +1,6 @@
 "use client"
 
+import { MemberPageHeading } from "@/components/member/page-heading"
 import { useEffect, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -135,12 +136,9 @@ export default function ProfilePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900">My Profile</h1>
-        <p className="text-gray-600 mt-1">Manage your personal information</p>
-      </div>
+      <MemberPageHeading title="My profile" description="Update your personal information and public profile." />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         {/* Profile Info Card */}
         <Card>
           <CardHeader>
@@ -148,19 +146,19 @@ export default function ProfilePage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-20 h-20 bg-primary/20 rounded-full flex items-center justify-center">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary/20">
                 <User className="h-10 w-10 text-primary" />
               </div>
-              <div>
-                <p className="font-semibold text-lg">{memberData?.name}</p>
-                <p className="text-sm text-gray-600">{memberData?.membershipId}</p>
+              <div className="min-w-0">
+                <p className="break-words text-lg font-semibold">{memberData?.name}</p>
+                <p className="break-all text-sm text-muted-foreground">{memberData?.membershipId}</p>
               </div>
             </div>
 
             <div className="space-y-3 text-sm">
               <div className="flex items-center gap-2 text-gray-600">
-                <Mail className="h-4 w-4" />
-                <span>{memberData?.email}</span>
+                <Mail className="h-4 w-4 shrink-0" />
+                <span className="break-all">{memberData?.email}</span>
               </div>
               <div className="flex items-center gap-2 text-gray-600">
                 <Phone className="h-4 w-4" />
@@ -183,7 +181,7 @@ export default function ProfilePage() {
         </Card>
 
         {/* Edit Form */}
-        <Card className="lg:col-span-2">
+        <Card className="xl:col-span-2">
           <CardHeader>
             <CardTitle>Edit Profile</CardTitle>
           </CardHeader>

@@ -1,5 +1,7 @@
 "use client"
 
+import { MemberPageHeading } from "@/components/member/page-heading"
+
 import { useCallback, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Bell, CheckCheck } from "lucide-react"
@@ -66,20 +68,15 @@ export default function NotificationsPage() {
   const unread = items.filter((n) => !n.read).length
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Notifications</h1>
-          <p className="text-sm text-muted-foreground">
-            {unread > 0 ? `${unread} unread` : "You're all caught up"}
-          </p>
-        </div>
-        {unread > 0 && (
-          <Button variant="outline" size="sm" onClick={markAll}>
+    <div className="space-y-6">
+      <MemberPageHeading title="Notifications"
+        description={loading ? "Loading your updates…" : error ? "Your updates couldn’t load." : unread > 0 ? `${unread} unread` : "You’re all caught up."}
+        action={unread > 0 && (
+          <Button variant="outline" className="min-h-11" onClick={markAll}>
             <CheckCheck className="mr-2 h-4 w-4" /> Mark all as read
           </Button>
         )}
-      </div>
+      />
 
       {loading ? (
         <p className="py-8 text-center text-sm text-muted-foreground">Loading...</p>

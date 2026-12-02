@@ -1,3 +1,4 @@
+import { MemberPageHeading } from "@/components/member/page-heading"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { Briefcase, CalendarClock, FileText, MapPin } from "lucide-react"
@@ -53,13 +54,8 @@ export default async function MyApplicationsPage() {
   })
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">My Applications</h1>
-        <p className="text-sm text-muted-foreground">
-          Track your internship and job applications, interviews and offer letters.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <MemberPageHeading title="My applications" description="Track your internship and job applications, interviews, and offers." />
 
       {applications.length === 0 ? (
         <Card>

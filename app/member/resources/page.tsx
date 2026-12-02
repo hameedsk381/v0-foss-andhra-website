@@ -1,3 +1,4 @@
+import { MemberPageHeading } from "@/components/member/page-heading"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { BookOpen, Lock } from "lucide-react"
@@ -37,10 +38,7 @@ export default async function MemberResourcesPage() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg bg-white p-4 shadow-sm">
-        <h1 className="text-xl font-bold text-gray-900">Member Resources</h1>
-        <p className="mt-1 text-sm text-gray-600">Guides and materials available only to FOSS Andhra members.</p>
-      </div>
+      <MemberPageHeading title="Member resources" description="Find guides and materials available to FOSS Andhra members." />
 
       {resources.length === 0 ? (
         <Card>

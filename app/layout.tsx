@@ -20,6 +20,7 @@ const manrope = Manrope({
 
 
 export const metadata: Metadata = {
+  manifest: "/manifest.json",
   metadataBase: new URL("https://fossap.in"),
   title: {
     default: "FOSS Andhra - Free & Open Source Software Community in Andhra Pradesh",
@@ -99,7 +100,6 @@ export default function RootLayout({
       <head>
         <link rel="icon" href="/favicon.ico" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <link rel="manifest" href="/manifest.json" />
       </head>
       <body className={`${manrope.variable} font-sans`}>
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem>

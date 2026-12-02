@@ -17,12 +17,13 @@ function duration(minutes: number) {
   return hours ? `${hours}h${remainder ? ` ${remainder}m` : ""}` : `${remainder}m`
 }
 
-export function InternshipActivityLog({ id, entries, weekStart, editable, admin = false }: {
+export function InternshipActivityLog({ id, entries, weekStart, editable, admin = false, startExpanded = false }: {
   id: string
   entries: ActivityEntry[]
   weekStart: string
   editable?: { first: string; last: string }
   admin?: boolean
+  startExpanded?: boolean
 }) {
   const router = useRouter()
   const [selectedDate, setSelectedDate] = useState("")
@@ -99,8 +100,8 @@ export function InternshipActivityLog({ id, entries, weekStart, editable, admin 
         </p>
       </div>
       {editable && (
-        <details className="rounded-lg border">
-          <summary className="min-h-11 cursor-pointer px-3 py-3 text-sm font-medium">Log or edit an activity</summary>
+        <details className="rounded-lg border bg-card" open={startExpanded}>
+          <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold">Log or edit an activity</summary>
           <form className="space-y-3 border-t p-3" onSubmit={(event) => {
             event.preventDefault()
             void save(new FormData(event.currentTarget))
@@ -118,7 +119,7 @@ export function InternshipActivityLog({ id, entries, weekStart, editable, admin 
               <div key={date} className="space-y-3">
                 <label className="block space-y-1 text-sm">
                   <span>Time spent in minutes</span>
-                  <Input name="minutes" type="number" min={1} max={1440} step={1} required defaultValue={existing?.minutes} />
+                  <Input name="minutes" type="number" min={1} max={1440} step={1} required placeholder="e.g. 90" defaultValue={existing?.minutes} />
                 </label>
                 <label className="block space-y-1 text-sm">
                   <span>Work done</span>
@@ -133,7 +134,7 @@ export function InternshipActivityLog({ id, entries, weekStart, editable, admin 
                   <Input type="url" name="evidenceUrl" maxLength={500} placeholder="https://" defaultValue={existing?.evidenceUrl ?? ""} />
                 </label>
               </div>
-              <Button type="submit" size="sm">{pending ? "Saving…" : existing ? "Update activity" : "Save activity"}</Button>
+              <Button type="submit" className="min-h-11">{pending ? "Saving…" : existing ? "Update activity" : "Save activity"}</Button>
             </fieldset>
             {message && <p role="status" className="text-sm text-primary">{message}</p>}
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -141,8 +142,9 @@ export function InternshipActivityLog({ id, entries, weekStart, editable, admin 
         </details>
       )}
       {entries.length > 0 ? (
-        <div className="space-y-2">
-          <h4 className="text-sm font-medium">Activity history</h4>
+        <details open={!startExpanded} className="rounded-lg border bg-card">
+          <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold">Activity history</summary>
+          <div className="space-y-2 border-t p-3">
           {history.map((entry) => (
             <details key={entry.date} className="rounded-lg border px-3 text-sm">
               <summary className="min-h-11 cursor-pointer py-3 font-medium">
@@ -161,7 +163,8 @@ export function InternshipActivityLog({ id, entries, weekStart, editable, admin 
             </Button>
           )}
           {historyError && <p role="alert" className="text-sm text-destructive">{historyError}</p>}
-        </div>
+          </div>
+        </details>
       ) : <p className="text-sm text-muted-foreground">No daily activities logged yet.</p>}
     </section>
   )

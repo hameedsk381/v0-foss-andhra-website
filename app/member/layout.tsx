@@ -47,11 +47,12 @@ export default async function MemberLayout({
 
   return (
     <div className="min-h-screen bg-background lg:flex">
-      <div className="sticky top-0 z-30 lg:static lg:w-64 lg:shrink-0 print:hidden">
+      <a href="#member-content" className="sr-only z-50 rounded-lg bg-card p-3 text-primary focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to portal content</a>
+      <div className="sticky top-0 z-30 lg:static lg:w-60 lg:shrink-0 print:hidden">
         <MemberResponsiveSidebar isMentor={!!mentor} />
       </div>
-      <main className="min-w-0 flex-1">
-        <div className="p-3 lg:p-6">{children}</div>
+      <main id="member-content" tabIndex={-1} className="min-w-0 flex-1 scroll-mt-14 lg:scroll-mt-0">
+        <div className="mx-auto max-w-screen-2xl p-3 sm:px-5 lg:p-6">{children}</div>
       </main>
     </div>
   )

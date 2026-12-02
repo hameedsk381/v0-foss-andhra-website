@@ -20,13 +20,13 @@ export default async function MemberResourcePage({ params }: { params: { slug: s
   if (!resource || !canMemberSeeResource(resource.keywords, member.membershipType)) notFound()
 
   return (
-    <article className="mx-auto max-w-3xl space-y-4">
-      <Link href="/member/resources" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
-        <ArrowLeft className="h-4 w-4" /> All resources
+    <article className="max-w-3xl space-y-4">
+      <Link href="/member/resources" className="inline-flex min-h-11 items-center gap-2 rounded-sm text-sm font-medium text-primary hover:underline">
+        <ArrowLeft aria-hidden="true" className="h-4 w-4" /> All resources
       </Link>
-      <div className="rounded-lg bg-white p-4 shadow-sm sm:p-6">
-        <h1 className="mb-4 text-2xl font-bold text-gray-900">{resource.title}</h1>
-        <div className="prose max-w-none">
+      <div className="rounded-xl border bg-card p-4 sm:p-6">
+        <h1 className="mb-4 break-words text-3xl font-semibold tracking-tight">{resource.title}</h1>
+        <div className="prose max-w-none overflow-x-auto break-words">
           <ReactMarkdown remarkPlugins={[remarkGfm]}>{resource.content}</ReactMarkdown>
         </div>
       </div>

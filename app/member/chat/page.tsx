@@ -466,7 +466,7 @@ export default function MemberChatPage() {
   return (
     <div className="flex h-[calc(100dvh-5rem)] min-h-0 overflow-hidden rounded-xl border bg-card lg:h-[calc(100dvh-3rem)]">
       {/* Conversation navigation */}
-      <aside className={cn("w-full shrink-0 flex-col border-r bg-background text-foreground md:flex md:w-72", activeId ? "hidden" : "flex")}>
+      <aside aria-label="Conversations" className={cn("w-full shrink-0 flex-col bg-background text-foreground md:flex md:w-72 md:border-r", activeId ? "hidden" : "flex")}>
         <div className="flex min-h-16 items-center justify-between gap-2 border-b border-border px-4">
           <h1 className="text-lg font-semibold">Member chat</h1>
           <Button size="icon" variant="ghost" className="h-11 w-11 hover:bg-muted hover:text-foreground" onClick={() => setDmOpen(true)} aria-label="New direct message">
@@ -509,7 +509,7 @@ export default function MemberChatPage() {
       </aside>
 
       {/* Conversation */}
-      <section className={cn("min-w-0 flex-1 flex-col", activeId ? "flex" : "hidden md:flex")}>
+      <section aria-label={active ? active.name : "Conversation"} className={cn("min-w-0 flex-1 flex-col", activeId ? "flex" : "hidden md:flex")}>
         {!active ? (
           <div className="flex flex-1 items-center justify-center p-6 text-sm text-muted-foreground">
             Choose a channel or start a direct message.
@@ -517,7 +517,7 @@ export default function MemberChatPage() {
         ) : (
           <>
             <header className="flex min-h-16 shrink-0 items-center gap-2 border-b px-3 md:px-5">
-              <Button size="icon" variant="ghost" className="md:hidden" onClick={() => selectChat(null)} aria-label="Back to chats">
+              <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0 md:hidden" onClick={() => selectChat(null)} aria-label="Back to chats">
                 <ArrowLeft className="h-4 w-4" />
               </Button>
               <div className="min-w-0 flex-1">

@@ -1,16 +1,20 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { X, Download } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 
 export function InstallPrompt() {
+  const pathname = usePathname()
+  const isInternship = pathname === "/member/internships" || !!pathname?.startsWith("/member/internships/")
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null)
   const [showPrompt, setShowPrompt] = useState(false)
   const { toast } = useToast()
 
   useEffect(() => {
+    if (isInternship) return
     // Check if already installed
     if (
       typeof window !== "undefined" &&
@@ -43,7 +47,7 @@ export function InstallPrompt() {
         window.removeEventListener("beforeinstallprompt", handler)
       }
     }
-  }, [])
+  }, [isInternship])
 
   const handleInstall = async () => {
     if (!deferredPrompt) {
@@ -82,7 +86,7 @@ export function InstallPrompt() {
     setShowPrompt(false)
   }
 
-  if (!showPrompt) return null
+  if (isInternship || !showPrompt) return null
 
   return (
     <div className="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-96 bg-white dark:bg-gray-800 border rounded-lg shadow-lg p-4 z-50 animate-in slide-in-from-bottom">

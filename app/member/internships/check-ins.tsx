@@ -15,7 +15,7 @@ export interface CheckInSummary {
   feedbackBy: string | null
 }
 
-export function InternshipCheckIns({ id, entries, week, weekStart, current, canSubmit, canReview, recommended }: {
+export function InternshipCheckIns({ id, entries, week, weekStart, current, canSubmit, canReview, recommended, internView }: {
   id: string
   entries: CheckInSummary[]
   week?: string
@@ -24,11 +24,13 @@ export function InternshipCheckIns({ id, entries, week, weekStart, current, canS
   canSubmit?: boolean
   canReview?: boolean
   recommended?: boolean
+  internView?: boolean
 }) {
   const router = useRouter()
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
+  const latestFeedback = internView ? entries.find((entry) => entry.feedback) : undefined
 
   async function save(data: object, success: string) {
     setPending(true)
@@ -56,13 +58,21 @@ export function InternshipCheckIns({ id, entries, week, weekStart, current, canS
   return (
     <section className="space-y-3">
       <h3 className="font-semibold">Weekly check-ins</h3>
+      {latestFeedback && (
+        <aside className="space-y-1 rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm" aria-label="Latest mentor feedback">
+          <p className="font-semibold text-primary">Latest mentor feedback</p>
+          <p className="text-muted-foreground">Week of {latestFeedback.week}{latestFeedback.feedbackBy && ` · ${latestFeedback.feedbackBy}`}</p>
+          <p className="whitespace-pre-wrap break-words">{latestFeedback.feedback}</p>
+        </aside>
+      )}
       {canSubmit && !current?.feedback && (
         <form key={week} className="space-y-3 rounded-lg border p-3" onSubmit={(event) => {
           event.preventDefault()
           const form = new FormData(event.currentTarget)
           void save({ action: "check-in", weekStart, workDone: form.get("workDone"), nextSteps: form.get("nextSteps"), blockers: form.get("blockers") }, "Check-in saved.")
         }}>
-          <p className="text-sm font-medium">Week of {week}</p>
+          <p className="text-sm font-semibold">Week of {week}</p>
+          {internView && <p className="text-sm text-muted-foreground">{current ? "Submitted. You can edit this report until your mentor reviews it." : "Summarize this week’s progress for your mentor."}</p>}
           <label className="block space-y-1 text-sm">
             <span>Work done</span>
             <Textarea name="workDone" defaultValue={current?.workDone} required maxLength={2000} rows={2} />
@@ -75,7 +85,7 @@ export function InternshipCheckIns({ id, entries, week, weekStart, current, canS
             <span>Blockers (optional)</span>
             <Textarea name="blockers" defaultValue={current?.blockers ?? ""} maxLength={2000} rows={2} />
           </label>
-          <Button type="submit" size="sm" disabled={pending}>{current ? "Update check-in" : "Submit check-in"}</Button>
+          <Button type="submit" className="min-h-11" disabled={pending}>{pending ? "Saving…" : current ? "Update check-in" : "Submit check-in"}</Button>
         </form>
       )}
       {entries.length === 0 && !canSubmit && <p className="text-sm text-muted-foreground">No check-ins submitted yet.</p>}

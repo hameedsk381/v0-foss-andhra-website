@@ -1,5 +1,6 @@
 import webpush from "web-push"
 import { prisma } from "./prisma"
+import { isPushEndpoint } from "./push-endpoint"
 
 // Configure web-push
 const vapidPublicKey = process.env.VAPID_PUBLIC_KEY
@@ -71,7 +72,7 @@ async function sendPushToSubscriptions(
   })
 
   const results = await Promise.allSettled(
-    subscriptions.map(async (subscription) => {
+    subscriptions.filter(({ endpoint }) => isPushEndpoint(endpoint)).map(async (subscription) => {
       try {
         await webpush.sendNotification(
           {
