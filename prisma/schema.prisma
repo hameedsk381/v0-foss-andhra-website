@@ -678,6 +678,8 @@ model Internship {
   transfers       InternshipTransfer[]
   checkIns        InternshipCheckIn[]
   activities      InternshipActivity[]
+  tasks           InternshipTask[]
+  projects        InternshipProjectMember[]
   recommendedAt   DateTime?
   completedAt     DateTime?
   cancelledAt     DateTime?
@@ -698,9 +700,64 @@ model InternshipActivity {
   workDone      String
   outcome       String
   evidenceUrl   String?
+  taskId        String?
+  task          InternshipTask? @relation(fields: [taskId], references: [id], onDelete: SetNull)
   updatedAt     DateTime   @updatedAt
 
   @@unique([internshipId, activityDate])
+}
+
+model InternshipTask {
+  id           String     @id @default(cuid())
+  internshipId String
+  internship   Internship @relation(fields: [internshipId], references: [id], onDelete: Cascade)
+  title        String
+  deliverable  String
+  dueDate      DateTime
+  status       String     @default("todo")
+  progress     String?
+  evidenceUrl  String?
+  feedback     String?
+  progressUpdatedAt DateTime?
+  blocker      String?
+  milestoneId  String?
+  milestone    InternshipMilestone? @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+  updatedAt    DateTime   @updatedAt
+  activities   InternshipActivity[]
+
+  @@index([internshipId, dueDate])
+  @@index([milestoneId])
+}
+
+model InternshipProject {
+  id          String                    @id @default(cuid())
+  name        String
+  goal        String
+  archivedAt  DateTime?
+  members     InternshipProjectMember[]
+  milestones  InternshipMilestone[]
+  createdAt   DateTime                  @default(now())
+}
+
+model InternshipProjectMember {
+  projectId    String
+  internshipId String
+  project      InternshipProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  internship   Internship @relation(fields: [internshipId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, internshipId])
+  @@index([internshipId])
+}
+
+model InternshipMilestone {
+  id          String            @id @default(cuid())
+  projectId   String
+  project     InternshipProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title       String
+  dueDate     DateTime
+  tasks       InternshipTask[]
+
+  @@index([projectId, dueDate])
 }
 
 model InternshipCheckIn {

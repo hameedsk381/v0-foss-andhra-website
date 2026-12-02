@@ -13,6 +13,8 @@ import { InternshipCheckIns } from "./check-ins"
 import { InternshipActivityLog } from "./activity-log"
 import { InstallWorkspace } from "./install-workspace"
 import { PushSubscription } from "@/components/push-subscription"
+import { InternshipTasks } from "./tasks"
+import { InternshipProjectBoard } from "./project-board"
 
 export const dynamic = "force-dynamic"
 
@@ -30,7 +32,9 @@ export default async function MemberInternshipsPage() {
         mentor: { select: { name: true, headline: true, status: true } },
         certificate: { select: { code: true, status: true } },
         checkIns: { orderBy: { weekStart: "desc" }, take: 16 },
-        activities: { orderBy: { activityDate: "desc" }, take: ACTIVITY_PAGE_SIZE },
+        activities: { orderBy: { activityDate: "desc" }, take: ACTIVITY_PAGE_SIZE, include: { task: { select: { title: true } } } },
+        tasks: { orderBy: [{ dueDate: "asc" }, { id: "asc" }], include: { milestone: { include: { project: { select: { name: true, archivedAt: true } } } } } },
+        projects: { include: { project: { include: { milestones: { orderBy: { dueDate: "asc" } } } } } },
       },
     }),
     prisma.mentorProfile.findFirst({ where: { email: { equals: email, mode: "insensitive" }, status: "approved" }, select: { id: true } }),
@@ -41,16 +45,21 @@ export default async function MemberInternshipsPage() {
     }),
   ])
   const today = internshipToday()
+  const projects = [...new Map(records.flatMap((record) => record.projects.map(({ project }) => [project.id, project] as const))).values()]
   const weekStart = internshipWeekStart(today)
   const placement = records.find((record) => internshipActivityWindow(record, today))
   const loggedToday = placement?.activities.some((entry) => entry.activityDate.getTime() === today.getTime())
   const weeklyReport = placement?.checkIns.find((entry) => entry.weekStart.getTime() === weekStart.getTime())
+  const nextTask = placement?.tasks.find((task) => task.status === "changes_requested")
+    ?? placement?.tasks.find((task) => ["todo", "in_progress"].includes(task.status))
 
   const onboardingRecord = records.find((record) =>
     internshipStatus(record, today) === "upcoming"
     && !(record.reviewedOffer && record.reviewedDates && record.reviewedOffice))
   const nextAction = placement
-    ? !loggedToday && (!placement.endDate || placement.endDate >= today)
+    ? nextTask && internshipStatus(placement, today) === "active"
+      ? { label: nextTask.status === "changes_requested" ? "Review requested changes" : "Open next task", href: `#task-${nextTask.id}`, description: nextTask.title }
+      : !loggedToday && (!placement.endDate || placement.endDate >= today)
       ? { label: "Log today’s activity", href: `#activity-${placement.id}`, description: "Record what you worked on and what you learned." }
       : !weeklyReport
         ? { label: "Write this week’s check-in", href: `#reports-${placement.id}`, description: "Share your progress, next steps, and any blockers with your mentor." }
@@ -82,7 +91,11 @@ export default async function MemberInternshipsPage() {
             </Button>
           </div>
           {placement && (
-            <nav aria-label="Internship reporting" className="mt-4 grid gap-2 border-t border-primary/15 pt-2 sm:grid-cols-2 sm:gap-4">
+            <nav aria-label="Internship reporting" className="mt-4 grid gap-2 border-t border-primary/15 pt-2 sm:grid-cols-3 sm:gap-4">
+              <a href={`#tasks-${placement.id}`} className="flex min-h-11 items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                <FileText aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />
+                <span><span className="block font-semibold">My tasks</span><span className="text-muted-foreground">{placement.tasks.filter((task) => task.status !== "done").length} open</span></span>
+              </a>
               <a href={`#activity-${placement.id}`} className="flex min-h-11 items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                 <CalendarDays aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />
                 <span><span className="block font-semibold">Daily activity</span><span className="text-muted-foreground">{placement.endDate && placement.endDate < today ? "Final week" : loggedToday ? "Logged today" : "Today’s entry is missing"}</span></span>
@@ -95,6 +108,7 @@ export default async function MemberInternshipsPage() {
           )}
         </section>
       )}
+      <InternshipProjectBoard projects={projects} tasks={records.flatMap((record) => record.tasks)} today={today} />
       {records.length === 0 && (
         <Card>
           <CardContent className="space-y-3 p-6">
@@ -108,6 +122,14 @@ export default async function MemberInternshipsPage() {
         const status = internshipStatus(record, today)
         const activityWindow = internshipActivityWindow(record, today)
         const current = record.checkIns.find((entry) => entry.weekStart.getTime() === weekStart.getTime())
+        const suggestedSummary = [
+          ...record.activities.filter((entry) => entry.activityDate >= weekStart && entry.activityDate <= today)
+            .map((entry) => `• ${entry.task ? `${entry.task.title}: ` : ""}${entry.workDone} → ${entry.outcome}`),
+          ...record.tasks.filter((task) => task.progressUpdatedAt && task.progressUpdatedAt >= weekStart && task.progress)
+            .map((task) => `• ${task.title}: ${task.progress}`),
+        ].join("\n").slice(0, 2000)
+        const suggestedBlockers = record.tasks.filter((task) => task.blocker && task.status !== "done")
+          .map((task) => `${task.title}: ${task.blocker}`).join("\n").slice(0, 2000)
         const canSubmit = !record.completedAt && status !== "cancelled" && record.startDate <= today
           && (!record.endDate || weekStart <= record.endDate)
         const showCompletion = status === "completed" || status === "ended"
@@ -129,6 +151,11 @@ export default async function MemberInternshipsPage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-5">
+              <div id={`tasks-${record.id}`} tabIndex={-1} className="scroll-mt-20">
+                <InternshipTasks id={record.id} today={today.toISOString().slice(0, 10)}
+                  tasks={record.tasks.map((task) => ({ ...task, dueDate: task.dueDate.toISOString().slice(0, 10) }))}
+                  mentor={record.mentor?.name ?? "Awaiting assignment"} canWork={status === "active"} canSubmit={record.mentor?.status === "approved"} />
+              </div>
               <dl className="grid gap-3 rounded-lg bg-muted/50 p-3 text-sm sm:grid-cols-2">
                 <div><dt className="text-muted-foreground">Starts</dt><dd>{formatLongDate(record.startDate)}</dd></div>
                 <div><dt className="text-muted-foreground">Ends</dt><dd>{record.endDate ? formatLongDate(record.endDate) : "To be confirmed"}</dd></div>
@@ -151,7 +178,7 @@ export default async function MemberInternshipsPage() {
               )}
               {(activityWindow || record.activities.length > 0) && (
                 <div id={`activity-${record.id}`} tabIndex={-1} className="scroll-mt-20 border-t pt-5"><InternshipActivityLog id={record.id} weekStart={weekStart.toISOString().slice(0, 10)}
-                  entries={record.activities.map(internshipActivitySummary)} startExpanded
+                  entries={record.activities.map(internshipActivitySummary)} startExpanded tasks={record.tasks}
                   editable={activityWindow ? {
                     first: activityWindow.firstDate.toISOString().slice(0, 10),
                     last: activityWindow.lastDate.toISOString().slice(0, 10),
@@ -160,7 +187,7 @@ export default async function MemberInternshipsPage() {
               {(canSubmit || !!record.checkIns.length) && (
                 <div id={`reports-${record.id}`} tabIndex={-1} className="scroll-mt-20 border-t pt-5"><InternshipCheckIns id={record.id} entries={record.checkIns.map(internshipCheckInSummary)}
                   week={formatLongDate(weekStart)} weekStart={weekStart.toISOString().slice(0, 10)}
-                  current={current && internshipCheckInSummary(current)} canSubmit={canSubmit} internView /></div>
+                  current={current && internshipCheckInSummary(current)} canSubmit={canSubmit} internView suggestedSummary={suggestedSummary} suggestedBlockers={suggestedBlockers} /></div>
               )}
               {showCompletion && (
                 <section className="space-y-2 rounded-lg border p-3 text-sm">

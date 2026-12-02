@@ -10,6 +10,8 @@ import { prisma } from "@/lib/prisma"
 import { InternshipCheckIns } from "../check-ins"
 import { InternshipActivityLog } from "../activity-log"
 import { InstallWorkspace } from "../install-workspace"
+import { InternshipTasks } from "../tasks"
+import { InternshipProjectBoard } from "../project-board"
 
 export const dynamic = "force-dynamic"
 
@@ -27,11 +29,18 @@ export default async function InternshipMentorPage() {
       application: { select: { status: true } },
       _count: { select: { checkIns: { where: { feedbackAt: null } } } },
       checkIns: { orderBy: [{ feedbackAt: { sort: "asc", nulls: "first" } }, { weekStart: "desc" }], take: 16 },
-      activities: { orderBy: { activityDate: "desc" }, take: ACTIVITY_PAGE_SIZE },
+      activities: { orderBy: { activityDate: "desc" }, take: ACTIVITY_PAGE_SIZE, include: { task: { select: { title: true } } } },
+      tasks: { orderBy: [{ dueDate: "asc" }, { id: "asc" }], include: { milestone: { include: { project: { select: { name: true, archivedAt: true } } } } } },
+      projects: { include: { project: { include: { milestones: { orderBy: { dueDate: "asc" } } } } } },
     },
   })
   const today = internshipToday()
+  const projects = [...new Map(records.flatMap((record) => record.projects.map(({ project }) => [project.id, project] as const))).values()]
   const weekStart = internshipWeekStart(today).toISOString().slice(0, 10)
+  const taskQueue = records.flatMap((record) => {
+    if (!["active", "ended"].includes(internshipStatus(record, today))) return []
+    return record.tasks.filter((task) => task.status === "in_review" && !task.milestone?.project.archivedAt).map((task) => ({ ...task, intern: record.name }))
+  }).sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime())
   const pending = records.filter((record) => {
     const status = internshipStatus(record, today)
     return (status === "active" || status === "ended") && record._count.checkIns > 0
@@ -42,7 +51,7 @@ export default async function InternshipMentorPage() {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Mentor workspace</h1>
-          <p className="text-sm text-muted-foreground">Review daily activity and weekly check-ins from your assigned interns.</p>
+          <p className="text-sm text-muted-foreground">Assign tasks and review submissions, daily activity, and weekly check-ins.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline"><Link href="/member/internships">My Internships</Link></Button>
@@ -52,6 +61,12 @@ export default async function InternshipMentorPage() {
       <Card>
         <CardHeader><CardTitle>Waiting for review</CardTitle></CardHeader>
         <CardContent>
+          {taskQueue.length ? <ul aria-label="Tasks waiting for review" className="mb-3 divide-y">
+            {taskQueue.map((task) => <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+              <span><strong>{task.title}</strong> · {task.intern}</span>
+              <Button asChild variant="outline" className="min-h-11"><a href={`#task-${task.id}`}>Review task</a></Button>
+            </li>)}
+          </ul> : <p className="mb-3 text-sm text-muted-foreground">No tasks waiting for review.</p>}
           {pending.length ? <ul className="divide-y">
             {pending.map((record) => <li key={record.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
               <span>{record.name} · {record._count.checkIns} {record._count.checkIns === 1 ? "check-in" : "check-ins"}</span>
@@ -60,6 +75,7 @@ export default async function InternshipMentorPage() {
           </ul> : <p className="text-sm text-muted-foreground">No check-ins waiting for review.</p>}
         </CardContent>
       </Card>
+      <InternshipProjectBoard projects={projects} tasks={records.flatMap((record) => record.tasks.map((task) => ({ ...task, assignee: record.name })))} today={today} teamView />
       {records.length === 0 && <Card><CardContent className="p-5 text-sm text-muted-foreground">No interns assigned yet.</CardContent></Card>}
       {records.map((record) => {
         const status = internshipStatus(record, today)
@@ -76,6 +92,16 @@ export default async function InternshipMentorPage() {
               <p className="text-sm text-muted-foreground">{formatLongDate(record.startDate)}{record.endDate ? ` to ${formatLongDate(record.endDate)}` : ""}</p>
             </CardHeader>
             <CardContent className="space-y-5">
+              <div id={`tasks-${record.id}`} tabIndex={-1} className="scroll-mt-20">
+                <InternshipTasks id={record.id} today={today.toISOString().slice(0, 10)}
+                  tasks={record.tasks.map((task) => ({ ...task, dueDate: task.dueDate.toISOString().slice(0, 10) }))}
+                  canAssign={status === "active" || status === "upcoming"} canReview={status === "active" || status === "ended"}
+                  milestones={record.projects.flatMap(({ project }) => project.archivedAt ? [] : project.milestones
+                    .filter((milestone) => milestone.dueDate >= (record.startDate > today ? record.startDate : today))
+                    .map((milestone) => ({ id: milestone.id, label: `${project.name} · ${milestone.title}` })))}
+                  firstDueDate={(record.startDate > today ? record.startDate : today).toISOString().slice(0, 10)}
+                  lastDueDate={record.endDate?.toISOString().slice(0, 10)} />
+              </div>
               <div id={`activity-${record.id}`} className="scroll-mt-20"><InternshipActivityLog id={record.id} weekStart={weekStart} entries={record.activities.map(internshipActivitySummary)} /></div>
               <div id={`reports-${record.id}`} className="scroll-mt-20"><InternshipCheckIns id={record.id} entries={record.checkIns.map(internshipCheckInSummary)}
                 canReview={status === "active" || status === "ended"} recommended={!!record.recommendedAt} /></div>

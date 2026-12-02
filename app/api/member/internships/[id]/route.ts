@@ -14,6 +14,7 @@ const schema = z.discriminatedUnion("action", [
     minutes: z.number().int().min(1).max(1440),
     workDone: z.string().trim().min(1).max(2000),
     outcome: z.string().trim().min(1).max(2000),
+    taskId: z.string().max(100).optional(),
     evidenceUrl: z.url({ protocol: /^https?$/ }).max(500).or(z.literal("")).optional(),
   }),
   z.object({
@@ -60,9 +61,13 @@ export async function PATCH(request: Request, { params }: { params: { id: string
         if (!window || activityDate < window.firstDate || activityDate > window.lastDate) {
           return { status: 409, error: "Choose a date in the current week that falls within your internship." }
         }
+        if (data.taskId && !await tx.internshipTask.findFirst({ where: { id: data.taskId, internshipId: record.id }, select: { id: true } })) {
+          return { status: 400, error: "Choose a task from this internship." }
+        }
         const fields = {
           workDone: data.workDone, outcome: data.outcome,
           minutes: data.minutes, evidenceUrl: data.evidenceUrl || null,
+          ...(data.taskId !== undefined ? { taskId: data.taskId || null } : {}),
         }
         const where = { internshipId_activityDate: { internshipId: record.id, activityDate } }
         const mentorEmail = record.mentor?.status === "approved" ? record.mentor.email : null

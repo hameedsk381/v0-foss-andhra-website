@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useId, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -17,19 +17,23 @@ function duration(minutes: number) {
   return hours ? `${hours}h${remainder ? ` ${remainder}m` : ""}` : `${remainder}m`
 }
 
-export function InternshipActivityLog({ id, entries, weekStart, editable, admin = false, startExpanded = false }: {
+export function InternshipActivityLog({ id, entries, weekStart, editable, admin = false, startExpanded = false, tasks = [] }: {
   id: string
   entries: ActivityEntry[]
   weekStart: string
   editable?: { first: string; last: string }
   admin?: boolean
   startExpanded?: boolean
+  tasks?: { id: string; title: string }[]
 }) {
   const router = useRouter()
+  const minutesId = useId()
   const [selectedDate, setSelectedDate] = useState("")
   const [pending, setPending] = useState(false)
   const [error, setError] = useState("")
   const [message, setMessage] = useState("")
+  const [evidenceError, setEvidenceError] = useState("")
+  const [textErrors, setTextErrors] = useState<{ workDone?: string; outcome?: string }>({})
   const [older, setOlder] = useState<ActivityEntry[]>([])
   const [hasMore, setHasMore] = useState(true)
   const [loadingOlder, setLoadingOlder] = useState(false)
@@ -62,9 +66,23 @@ export function InternshipActivityLog({ id, entries, weekStart, editable, admin 
 
   async function save(form: FormData) {
     if (!editable || pending) return
-    setPending(true)
+    const evidence = String(form.get("evidenceUrl") ?? "").trim()
+    const workDone = String(form.get("workDone") ?? "").trim()
+    const outcome = String(form.get("outcome") ?? "").trim()
+    const errors = {
+      workDone: workDone ? undefined : "Describe what you worked on.",
+      outcome: outcome ? undefined : "Describe what changed or what you learned.",
+    }
+    setTextErrors(errors)
     setError("")
     setMessage("")
+    if (evidence && !/^https?:\/\//i.test(evidence)) {
+      setEvidenceError("Use a link that starts with https:// or http://.")
+      return
+    }
+    setEvidenceError("")
+    if (errors.workDone || errors.outcome) return
+    setPending(true)
     try {
       const response = await fetch(`/api/member/internships/${id}`, {
         method: "PATCH",
@@ -73,9 +91,10 @@ export function InternshipActivityLog({ id, entries, weekStart, editable, admin 
           action: "activity",
           date,
           minutes: Number(form.get("minutes")),
-          workDone: form.get("workDone"),
-          outcome: form.get("outcome"),
-          evidenceUrl: String(form.get("evidenceUrl") ?? "").trim(),
+          workDone,
+          outcome,
+          evidenceUrl: evidence,
+          taskId: form.get("taskId") ?? undefined,
         }),
       })
       if (!response.ok) {
@@ -114,24 +133,44 @@ export function InternshipActivityLog({ id, entries, weekStart, editable, admin 
                   setSelectedDate(event.target.value)
                   setError("")
                   setMessage("")
+                  setEvidenceError("")
+                  setTextErrors({})
                 }} />
               </label>
               <div key={date} className="space-y-3">
-                <label className="block space-y-1 text-sm">
-                  <span>Time spent in minutes</span>
-                  <Input name="minutes" type="number" min={1} max={1440} step={1} required placeholder="e.g. 90" defaultValue={existing?.minutes} />
-                </label>
-                <label className="block space-y-1 text-sm">
-                  <span>Work done</span>
-                  <Textarea name="workDone" required maxLength={2000} rows={2} defaultValue={existing?.workDone} />
-                </label>
-                <label className="block space-y-1 text-sm">
-                  <span>Outcome or what you learned</span>
-                  <Textarea name="outcome" required maxLength={2000} rows={2} defaultValue={existing?.outcome} />
-                </label>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1 text-sm">
+                    <label htmlFor={`${minutesId}-task`}>Related task (optional)</label>
+                    <select id={`${minutesId}-task`} name="taskId" defaultValue={existing?.taskId ?? ""} className="block h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                      <option value="">General internship work</option>
+                      {tasks.map((task) => <option key={task.id} value={task.id}>{task.title}</option>)}
+                    </select>
+                  </div>
+                  <div className="space-y-1 text-sm">
+                    <label htmlFor={minutesId}>Time spent in minutes</label>
+                    <Input id={minutesId} className="h-11" name="minutes" type="number" min={1} max={1440} step={1} required placeholder="e.g. 90" defaultValue={existing?.minutes} />
+                    <div className="flex flex-wrap gap-2" aria-label="Quick durations" role="group">
+                      {[30, 60, 90, 120].map((duration) => <Button key={duration} type="button" variant="outline" className="min-h-11 px-3" onClick={(event) => {
+                        const input = event.currentTarget.form?.elements.namedItem("minutes")
+                        if (input instanceof HTMLInputElement) { input.value = String(duration); input.focus() }
+                      }}>{duration} min</Button>)}
+                    </div>
+                  </div>
+                </div>
+                <div className="space-y-1 text-sm">
+                  <label htmlFor={`${minutesId}-work`}>Work done</label>
+                  <Textarea id={`${minutesId}-work`} name="workDone" required maxLength={2000} rows={2} defaultValue={existing?.workDone} aria-invalid={!!textErrors.workDone} aria-describedby={textErrors.workDone ? `${minutesId}-work-error` : undefined} />
+                  {textErrors.workDone && <p id={`${minutesId}-work-error`} role="alert" className="text-destructive">{textErrors.workDone}</p>}
+                </div>
+                <div className="space-y-1 text-sm">
+                  <label htmlFor={`${minutesId}-outcome`}>Outcome or what you learned</label>
+                  <Textarea id={`${minutesId}-outcome`} name="outcome" required maxLength={2000} rows={2} defaultValue={existing?.outcome} aria-invalid={!!textErrors.outcome} aria-describedby={textErrors.outcome ? `${minutesId}-outcome-error` : undefined} />
+                  {textErrors.outcome && <p id={`${minutesId}-outcome-error`} role="alert" className="text-destructive">{textErrors.outcome}</p>}
+                </div>
                 <label className="block space-y-1 text-sm">
                   <span>Link to work or evidence (optional)</span>
-                  <Input type="url" name="evidenceUrl" maxLength={500} placeholder="https://" defaultValue={existing?.evidenceUrl ?? ""} />
+                  <Input type="url" name="evidenceUrl" maxLength={500} placeholder="https://" defaultValue={existing?.evidenceUrl ?? ""} aria-invalid={!!evidenceError} aria-describedby={evidenceError ? `${minutesId}-evidence-error` : undefined} />
+                  {evidenceError && <span id={`${minutesId}-evidence-error`} role="alert" className="block text-destructive">{evidenceError}</span>}
                 </label>
               </div>
               <Button type="submit" className="min-h-11">{pending ? "Saving…" : existing ? "Update activity" : "Save activity"}</Button>
@@ -148,7 +187,7 @@ export function InternshipActivityLog({ id, entries, weekStart, editable, admin 
           {history.map((entry) => (
             <details key={entry.date} className="rounded-lg border px-3 text-sm">
               <summary className="min-h-11 cursor-pointer py-3 font-medium">
-                {displayDate.format(new Date(`${entry.date}T00:00:00.000Z`))} · {duration(entry.minutes)}
+                {displayDate.format(new Date(`${entry.date}T00:00:00.000Z`))} · {duration(entry.minutes)}{entry.taskTitle && ` · ${entry.taskTitle}`}
               </summary>
               <dl className="space-y-2 pb-3">
                 <div><dt className="font-medium">Work done</dt><dd className="whitespace-pre-wrap break-words text-muted-foreground">{entry.workDone}</dd></div>

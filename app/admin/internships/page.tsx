@@ -113,6 +113,7 @@ export default async function AdminInternshipsPage({
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Internships</h1>
+          <Button asChild variant="outline" className="mt-2 min-h-11"><Link href="/admin/internships/projects">Open project management</Link></Button>
           <p className="text-sm text-muted-foreground">Track onboarding, daily activity, and weekly reporting.</p>
         </div>
         <Button asChild variant="outline"><Link href="/admin/careers">Manage offers in Careers</Link></Button>

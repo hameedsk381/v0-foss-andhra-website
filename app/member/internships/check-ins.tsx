@@ -15,7 +15,7 @@ export interface CheckInSummary {
   feedbackBy: string | null
 }
 
-export function InternshipCheckIns({ id, entries, week, weekStart, current, canSubmit, canReview, recommended, internView }: {
+export function InternshipCheckIns({ id, entries, week, weekStart, current, canSubmit, canReview, recommended, internView, suggestedSummary, suggestedBlockers }: {
   id: string
   entries: CheckInSummary[]
   week?: string
@@ -25,6 +25,8 @@ export function InternshipCheckIns({ id, entries, week, weekStart, current, canS
   canReview?: boolean
   recommended?: boolean
   internView?: boolean
+  suggestedSummary?: string
+  suggestedBlockers?: string
 }) {
   const router = useRouter()
   const [pending, setPending] = useState(false)
@@ -72,18 +74,18 @@ export function InternshipCheckIns({ id, entries, week, weekStart, current, canS
           void save({ action: "check-in", weekStart, workDone: form.get("workDone"), nextSteps: form.get("nextSteps"), blockers: form.get("blockers") }, "Check-in saved.")
         }}>
           <p className="text-sm font-semibold">Week of {week}</p>
-          {internView && <p className="text-sm text-muted-foreground">{current ? "Submitted. You can edit this report until your mentor reviews it." : "Summarize this week’s progress for your mentor."}</p>}
-          <label className="block space-y-1 text-sm">
-            <span>Work done</span>
-            <Textarea name="workDone" defaultValue={current?.workDone} required maxLength={2000} rows={2} />
-          </label>
+          {internView && <p className="text-sm text-muted-foreground">{current ? "Submitted. You can edit this report until your mentor reviews it." : suggestedSummary ? "We’ve added this week’s work. Review and edit the summary before submitting." : "Summarize this week’s progress for your mentor."}</p>}
+          <div className="space-y-1 text-sm">
+            <label htmlFor={`report-work-${id}`}>Work done</label>
+            <Textarea id={`report-work-${id}`} name="workDone" defaultValue={current?.workDone ?? suggestedSummary} required maxLength={2000} rows={suggestedSummary && !current ? 5 : 3} />
+          </div>
           <label className="block space-y-1 text-sm">
             <span>Next steps</span>
             <Textarea name="nextSteps" defaultValue={current?.nextSteps} required maxLength={2000} rows={2} />
           </label>
           <label className="block space-y-1 text-sm">
             <span>Blockers (optional)</span>
-            <Textarea name="blockers" defaultValue={current?.blockers ?? ""} maxLength={2000} rows={2} />
+            <Textarea name="blockers" defaultValue={current ? current.blockers ?? "" : suggestedBlockers ?? ""} maxLength={2000} rows={2} />
           </label>
           <Button type="submit" className="min-h-11" disabled={pending}>{pending ? "Saving…" : current ? "Update check-in" : "Submit check-in"}</Button>
         </form>

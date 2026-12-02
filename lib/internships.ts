@@ -76,11 +76,14 @@ export function internshipActivitySummary(entry: {
   outcome: string
   minutes: number
   evidenceUrl: string | null
+  taskId?: string | null
+  task?: { title: string } | null
 }) {
   return {
     date: entry.activityDate.toISOString().slice(0, 10),
     workDone: entry.workDone, outcome: entry.outcome,
     minutes: entry.minutes, evidenceUrl: entry.evidenceUrl,
+    ...(entry.taskId ? { taskId: entry.taskId, taskTitle: entry.task?.title } : {}),
   }
 }
 

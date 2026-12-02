@@ -12,6 +12,7 @@ export async function internshipActivityHistory(request: Request, internship: Pr
     where: { internship, activityDate: { lt: new Date(`${before.data}T00:00:00.000Z`) } },
     orderBy: { activityDate: "desc" },
     take: ACTIVITY_PAGE_SIZE + 1,
+    include: { task: { select: { title: true } } },
   })
   return NextResponse.json({
     entries: rows.slice(0, ACTIVITY_PAGE_SIZE).map(internshipActivitySummary),
