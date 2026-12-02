@@ -156,12 +156,12 @@ export const authOptions: AuthOptions = {
       return session
     },
     async redirect({ url, baseUrl }) {
-      // Redirect based on user type after login
-      if (url.includes("callbackUrl")) {
-        const callbackUrl = new URL(url).searchParams.get("callbackUrl")
-        if (callbackUrl) return callbackUrl
+      try {
+        const destination = new URL(url, baseUrl)
+        return destination.origin === new URL(baseUrl).origin ? destination.href : baseUrl
+      } catch {
+        return baseUrl
       }
-      return baseUrl
     }
   },
   secret: process.env.NEXTAUTH_SECRET

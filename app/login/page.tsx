@@ -25,9 +25,9 @@ function LoginPageContent() {
   
   const { toast } = useToast()
 
-  const callbackUrl = searchParams.get("callbackUrl") || "/"
+  const callbackUrl = searchParams.get("callbackUrl")
   const safeCallbackUrl =
-    callbackUrl.startsWith("/") && !callbackUrl.startsWith("//")
+    callbackUrl?.startsWith("/") && !callbackUrl.startsWith("//") && !callbackUrl.includes("\\")
       ? callbackUrl
       : null
 
@@ -46,6 +46,7 @@ function LoginPageContent() {
       const result = await signIn("member-login", {
         email: memberEmail,
         password: memberPassword,
+        callbackUrl: resolvePostLoginPath("/member", "member"),
         redirect: false,
       })
 
@@ -108,6 +109,7 @@ function LoginPageContent() {
       const result = await signIn("admin-login", {
         email: adminEmail,
         password: adminPassword,
+        callbackUrl: resolvePostLoginPath("/admin", "admin"),
         redirect: false,
       })
 
