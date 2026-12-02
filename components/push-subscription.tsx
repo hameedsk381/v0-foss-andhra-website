@@ -57,9 +57,10 @@ export function PushSubscription() {
       const response = await fetch("/api/push/send")
       const { publicKey } = await response.json()
 
-      if (!publicKey) {
-        throw new Error("VAPID public key not configured")
+      if (response.status === 503 || (response.ok && !publicKey)) {
+        throw new Error("Push notifications are temporarily unavailable. You can still see updates in Notifications.")
       }
+      if (!response.ok) throw new Error("Could not reach notification settings. Please try again.")
 
       // Register service worker
       const registration = await navigator.serviceWorker.getRegistration()

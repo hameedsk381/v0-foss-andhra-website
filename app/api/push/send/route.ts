@@ -5,6 +5,8 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route"
 import { prisma } from "@/lib/prisma"
 import webpush from "web-push"
 
+export const dynamic = "force-dynamic"
+
 // Configure web-push with VAPID keys
 const vapidPublicKey = process.env.VAPID_PUBLIC_KEY
 const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY
@@ -121,8 +123,10 @@ export async function POST(request: NextRequest) {
 
 // GET - Get VAPID public key
 export async function GET() {
-  return NextResponse.json({
-    publicKey: process.env.VAPID_PUBLIC_KEY || "",
-  })
+  const configured = Boolean(vapidPublicKey && vapidPrivateKey)
+  return NextResponse.json(
+    { publicKey: configured ? vapidPublicKey : "" },
+    { status: configured ? 200 : 503, headers: { "Cache-Control": "no-store" } },
+  )
 }
 
