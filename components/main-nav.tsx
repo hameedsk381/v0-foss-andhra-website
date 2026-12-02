@@ -49,25 +49,27 @@ const moreItems = [
 ]
 
 const mobileNavItems = [...navItems, ...moreItems]
+const memberLoginHref = "/login?callbackUrl=/member"
 
 export function MainNav() {
   const pathname = usePathname()
-  const { data: session } = useSession()
+  const { data: session, status } = useSession()
   const [isOpen, setIsOpen] = React.useState(false)
+  const showMemberLogin = pathname === "/" && status === "unauthenticated"
 
   return (
-    <div className="flex w-full items-center justify-between gap-4">
+    <div className="flex w-full items-center justify-between gap-2 lg:gap-4">
       {/* Logo */}
       <Link
         href="/"
-        className="flex items-center gap-2 rounded-lg py-1 pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+        className="flex min-w-0 items-center gap-2 rounded-lg py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 lg:pr-2"
       >
         <Image
           src="/logos/foss-andhra-logo.png"
           alt="FOSS Andhra Logo"
           width={180}
           height={40}
-          className="h-10 w-auto"
+          className="h-10 w-auto max-w-full object-contain"
           priority
         />
       </Link>
@@ -224,17 +226,27 @@ export function MainNav() {
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <Link href="/membership">
-              <Button size="sm" className="px-5">
-                Join FOSStar <ArrowUpRight className="ml-1 h-3.5 w-3.5" />
+            <>
+              {showMemberLogin && (
+                <Button asChild variant="outline" size="sm">
+                  <Link href={memberLoginHref}>Member Login</Link>
+                </Button>
+              )}
+              <Button asChild size="sm" className="px-5">
+                <Link href="/membership">Join FOSStar <ArrowUpRight className="ml-1 h-3.5 w-3.5" /></Link>
               </Button>
-            </Link>
+            </>
           )}
         </div>
       </div>
 
       {/* Mobile Navigation */}
-      <div className="lg:hidden">
+      <div className="flex shrink-0 items-center gap-1 lg:hidden">
+        {showMemberLogin && (
+          <Button asChild variant="outline" size="sm" className="h-11 px-2.5">
+            <Link href={memberLoginHref}>Member Login</Link>
+          </Button>
+        )}
         <Sheet open={isOpen} onOpenChange={setIsOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon" className="h-11 w-11 rounded-xl">
