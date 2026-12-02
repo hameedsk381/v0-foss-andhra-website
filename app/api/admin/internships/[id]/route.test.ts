@@ -17,6 +17,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: { $transaction: (run: (client: unknown)
 vi.mock("@/lib/auth/admin", () => ({ requireAdminSession: mocks.session }))
 vi.mock("@/lib/chat", () => ({ syncInternshipChat: mocks.sync }))
 vi.mock("@/lib/logger", () => ({ logError: vi.fn() }))
+vi.mock("@/lib/internship-notify", () => ({ notifyInternshipPerson: vi.fn() }))
 
 const record = { id: "internship", email: "intern@example.test", department: "Design", startDate: new Date("2020-01-01"), endDate: null, application: null }
 

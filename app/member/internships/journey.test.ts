@@ -66,6 +66,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: { ...mocks.db, $transaction: (run: (tx:
 vi.mock("@/lib/auth/admin", () => ({ requireAdminSession: async () => ({ session: mocks.session }) }))
 vi.mock("@/lib/member/session", () => ({ getCurrentMember: mocks.member }))
 vi.mock("@/lib/chat", () => ({ syncInternshipChat: mocks.syncChat }))
+vi.mock("@/lib/internship-notify", () => ({ notifyInternshipPerson: vi.fn() }))
 vi.mock("@/lib/rate-limit", () => ({ strictRateLimit: { check: vi.fn() }, getRateLimitIdentifier: vi.fn() }))
 vi.mock("@/lib/logger", () => ({ logError: vi.fn(), logInfo: vi.fn() }))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server"
 import { z } from "zod"
 import { internshipActivityWindow, internshipToday, internshipWeekStart } from "@/lib/internships"
 import { logError } from "@/lib/logger"
+import { notifyInternshipPerson } from "@/lib/internship-notify"
 import { getCurrentMember } from "@/lib/member/session"
 import { prisma } from "@/lib/prisma"
 
@@ -46,7 +47,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
             mentor: { email: { equals: email, mode: "insensitive" }, status: "approved" },
           }),
         },
-        include: { application: { select: { status: true } }, mentor: { select: { name: true } } },
+        include: { application: { select: { status: true } }, mentor: { select: { name: true, email: true, status: true } } },
       })
       if (!record) return { status: 404, error: "Internship not found" }
       if (record.cancelledAt || record.application?.status === "rejected" || record.completedAt || record.startDate > today) {
@@ -63,12 +64,15 @@ export async function PATCH(request: Request, { params }: { params: { id: string
           workDone: data.workDone, outcome: data.outcome,
           minutes: data.minutes, evidenceUrl: data.evidenceUrl || null,
         }
+        const where = { internshipId_activityDate: { internshipId: record.id, activityDate } }
+        const mentorEmail = record.mentor?.status === "approved" ? record.mentor.email : null
+        const existing = mentorEmail ? await tx.internshipActivity.findUnique({ where, select: { id: true } }) : null
         await tx.internshipActivity.upsert({
-          where: { internshipId_activityDate: { internshipId: record.id, activityDate } },
+          where,
           create: { internshipId: record.id, activityDate, ...fields },
           update: fields,
         })
-        return {}
+        return { mentorEmail: existing ? null : mentorEmail }
       }
 
       if (data.action === "check-in") {
@@ -81,23 +85,42 @@ export async function PATCH(request: Request, { params }: { params: { id: string
         if (existing?.feedbackAt) return { status: 409, error: "Your mentor has reviewed this check-in" }
         const fields = { workDone: data.workDone, nextSteps: data.nextSteps, blockers: data.blockers || null }
         await tx.internshipCheckIn.upsert({ where, create: { internshipId: record.id, weekStart, ...fields }, update: fields })
-        return {}
+        return { mentorEmail: !existing && record.mentor?.status === "approved" ? record.mentor.email : null }
       }
       if (data.action === "feedback") {
         const feedback = await tx.internshipCheckIn.updateMany({
           where: { id: data.checkInId, internshipId: record.id },
           data: { feedback: data.feedback, feedbackBy: record.mentor?.name ?? member.name, feedbackAt: new Date() },
         })
-        return feedback.count ? {} : { status: 404, error: "Check-in not found" }
+        return feedback.count ? { internEmail: record.email } : { status: 404, error: "Check-in not found" }
       }
 
       await tx.internship.update({
         where: { id: record.id },
         data: { recommendedAt: data.recommended ? record.recommendedAt ?? new Date() : null },
       })
-      return {}
+      return { internEmail: data.recommended && !record.recommendedAt ? record.email : null }
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
-    return result.error ? NextResponse.json({ error: result.error }, { status: result.status }) : NextResponse.json({ success: true })
+    if (result.error) return NextResponse.json({ error: result.error }, { status: result.status })
+    if (result.mentorEmail) {
+      const daily = data.action === "activity"
+      await notifyInternshipPerson(result.mentorEmail, {
+        type: daily ? "internship_activity" : "internship_check_in",
+        title: daily ? "New internship activity report" : "New weekly internship check-in",
+        message: `${member.name} submitted a ${daily ? "daily activity report" : "weekly check-in"}. Review it in Mentor Workspace.`,
+        link: "/member/internships/mentor",
+      })
+    }
+    if (result.internEmail) {
+      const feedback = data.action === "feedback"
+      await notifyInternshipPerson(result.internEmail, {
+        type: feedback ? "internship_feedback" : "internship_recommended",
+        title: feedback ? "Your mentor left feedback" : "Your mentor recommended completion",
+        message: feedback ? "Open My Internships to read your mentor’s feedback." : "Admin approval is the next step. You can follow the status in My Internships.",
+        link: "/member/internships",
+      })
+    }
+    return NextResponse.json({ success: true })
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2034", "P2002"].includes(error.code)) {
       return NextResponse.json({ error: "The internship changed. Refresh and try again." }, { status: 409 })

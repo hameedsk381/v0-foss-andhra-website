@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma"
 import { requireAdminSession } from "@/lib/auth/admin"
 import { MAX_MESSAGE_LENGTH, readMessages, serializeMessage } from "@/lib/chat"
 import { logError } from "@/lib/logger"
+import { notifyInternshipChannel } from "@/lib/internship-notify"
 
 export const dynamic = "force-dynamic"
 
@@ -54,6 +55,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
       }),
       prisma.chatChannel.update({ where: { id: params.id }, data: { lastMessageAt: now } }),
     ])
+    await notifyInternshipChannel(channel)
     return NextResponse.json({ success: true, data: serializeMessage(message, null) }, { status: 201 })
   } catch (error) {
     logError(error as Error, { context: "admin_chat_message_post" })

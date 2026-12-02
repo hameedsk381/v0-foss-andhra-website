@@ -4,7 +4,7 @@ import { createHash } from "node:crypto"
 import { prisma } from "@/lib/prisma"
 import { getCurrentMember } from "@/lib/member/session"
 import { slugify } from "@/lib/careers"
-import { internshipToday } from "@/lib/internships"
+import { internshipChatPlacement } from "@/lib/internships"
 
 export const MAX_MESSAGE_LENGTH = 4000
 export const PAGE_SIZE = 50
@@ -78,12 +78,7 @@ export const dmSlug = (a: string, b: string) => `dm-${[a, b].sort().join("-")}`
 function internshipChatScope(email: string): Prisma.InternshipWhereInput {
   return {
     email: email.trim().toLowerCase(),
-    completedAt: null,
-    cancelledAt: null,
-    AND: [
-      { OR: [{ endDate: null }, { endDate: { gte: internshipToday() } }] },
-      { OR: [{ applicationId: null }, { application: { status: { not: "rejected" } } }] },
-    ],
+    ...internshipChatPlacement(),
   }
 }
 

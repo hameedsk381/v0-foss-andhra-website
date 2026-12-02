@@ -157,9 +157,18 @@ export default function MemberChatPage() {
     return () => window.clearInterval(t)
   }, [loadList])
 
-  // Open #general by default on wide screens once the list arrives
+  const openedFromLink = useRef(false)
   useEffect(() => {
     if (activeId || channels.length === 0) return
+    if (!openedFromLink.current) {
+      openedFromLink.current = true
+      const requested = new URLSearchParams(window.location.search).get("channel")
+      if (requested && channels.some(({ id }) => id === requested)) {
+        selectChat(requested)
+        return
+      }
+    }
+    // Open #general by default on wide screens.
     if (window.matchMedia("(min-width: 768px)").matches) {
       selectChat((channels.find((c) => c.name === "general") ?? channels[0]).id)
     }

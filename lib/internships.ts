@@ -1,3 +1,5 @@
+import type { Prisma } from "@prisma/client"
+
 export const INTERNSHIP_ONBOARDING = {
   reviewedOffer: "Read your offer letter",
   reviewedDates: "Confirm your start and end dates",
@@ -40,6 +42,17 @@ export function internshipWeekStart(today: Date) {
   const monday = new Date(today)
   monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7)
   return monday
+}
+
+export function internshipChatPlacement(): Prisma.InternshipWhereInput {
+  return {
+    completedAt: null,
+    cancelledAt: null,
+    AND: [
+      { OR: [{ endDate: null }, { endDate: { gte: internshipToday() } }] },
+      { OR: [{ applicationId: null }, { application: { status: { not: "rejected" } } }] },
+    ],
+  }
 }
 
 export function internshipActivityWindow(record: {

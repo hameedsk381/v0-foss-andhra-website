@@ -15,6 +15,7 @@ vi.mock("@/lib/prisma", () => ({
   }) },
 }))
 vi.mock("@/lib/logger", () => ({ logError: vi.fn() }))
+vi.mock("@/lib/internship-notify", () => ({ notifyInternshipPerson: vi.fn() }))
 vi.mock("@/lib/internships", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/internships")>()),
   internshipToday: () => new Date("2026-12-01T00:00:00.000Z"),

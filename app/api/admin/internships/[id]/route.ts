@@ -7,6 +7,7 @@ import { defaultTitleFor } from "@/lib/certificates"
 import { newCertificateCode } from "@/lib/certificate-code"
 import { internshipStatus, internshipToday } from "@/lib/internships"
 import { logError } from "@/lib/logger"
+import { notifyInternshipPerson } from "@/lib/internship-notify"
 import { prisma } from "@/lib/prisma"
 
 const patch = z.discriminatedUnion("action", [
@@ -57,20 +58,23 @@ export async function PATCH(request: Request, { params }: { params: { id: string
           where: { id: record.id },
           data: { completedAt: new Date(), certificateId: certificate.id, ...(record.endDate ? {} : { endDate: today }) },
         })
-        return {}
+        return { internEmail: record.email, completed: true }
       }
       if (status === "completed" || status === "cancelled" || (status === "ended" && data.action === "transfer")) {
         return { status: 409, error: "This internship can no longer be updated" }
       }
 
       if (data.action === "mentor") {
-        if (data.mentorId && !(await tx.mentorProfile.findFirst({
-          where: { id: data.mentorId, status: "approved", NOT: { email: { equals: record.email, mode: "insensitive" } } }, select: { id: true },
-        }))) return { status: 400, error: "Choose an approved mentor" }
-        if (record.mentorId !== data.mentorId) await tx.internship.update({
+        const mentor = data.mentorId ? await tx.mentorProfile.findFirst({
+          where: { id: data.mentorId, status: "approved", NOT: { email: { equals: record.email, mode: "insensitive" } } },
+          select: { id: true, name: true, email: true },
+        }) : null
+        if (data.mentorId && !mentor) return { status: 400, error: "Choose an approved mentor" }
+        if ((record.mentorId ?? null) === data.mentorId) return {}
+        await tx.internship.update({
           where: { id: record.id }, data: { mentorId: data.mentorId, recommendedAt: null },
         })
-        return {}
+        return { internEmail: record.email, mentorEmail: mentor?.email, mentorName: mentor?.name }
       }
 
       if (record.department?.toLowerCase() === data.department.toLowerCase()) return {}
@@ -90,12 +94,28 @@ export async function PATCH(request: Request, { params }: { params: { id: string
         where: { email: { equals: record.email, mode: "insensitive" } }, select: { id: true },
       })
       if (member) await syncInternshipChat(tx, member.id, record.email)
-      return {}
+      return { internEmail: record.email, department }
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
 
-    return result.error
-      ? NextResponse.json({ error: result.error }, { status: result.status })
-      : NextResponse.json({ success: true })
+    if (result.error) return NextResponse.json({ error: result.error }, { status: result.status })
+    await Promise.all([
+      result.internEmail && notifyInternshipPerson(result.internEmail, {
+        type: result.completed ? "internship_completed" : result.department ? "internship_transfer" : "internship_mentor",
+        title: result.completed ? "Your internship certificate is ready" : result.department ? "Your internship department changed" : "Your internship mentor assignment changed",
+        message: result.completed ? "View your certificate in My Internships." : result.department
+          ? `Your current department is ${result.department}. Open My Internships for details.`
+          : result.mentorName ? `${result.mentorName} is your assigned mentor. Open My Internships for details.`
+          : "Open My Internships to see your current mentor assignment.",
+        link: "/member/internships",
+      }),
+      result.mentorEmail && notifyInternshipPerson(result.mentorEmail, {
+        type: "internship_mentor_assignment",
+        title: "An intern has been assigned to you",
+        message: "Open Mentor Workspace to see the assignment and review activity.",
+        link: "/member/internships/mentor",
+      }),
+    ])
+    return NextResponse.json({ success: true })
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2034", "P2002"].includes(error.code)) {
       return NextResponse.json({ error: "The internship changed. Refresh and try again." }, { status: 409 })
