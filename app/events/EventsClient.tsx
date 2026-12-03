@@ -218,7 +218,7 @@ export default function EventsClient({ initialUpcomingEvents = [], initialPastEv
               </h1>
 
               <p className="mt-4 text-base md:text-lg text-muted-foreground leading-relaxed max-w-lg">
-                Free and open to everyone — across 9 campuses and counting.
+                Free and open to everyone across Andhra Pradesh.
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link href="/membership" className="cta-primary w-full sm:w-auto">

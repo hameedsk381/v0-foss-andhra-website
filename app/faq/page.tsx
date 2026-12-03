@@ -35,7 +35,7 @@ const faqSchema = {
       name: "What is FOSSynC and how can my college start a club?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "FOSSynC is FOSS Andhra's campus club programme with 9+ active chapters across AP universities including JNTU Kakinada, Andhra University, NIT Tadepalligudem, and IIT Tirupati. To start a club, email office@fossap.in with your college name and a founding team of at least 10 students. FOSS Andhra provides a resource kit, mentor access, and a speaker for your inaugural event at no cost. Full guide at fossap.in/programs/fossync.",
+        text: "FOSSynC is FOSS Andhra's campus club programme for student-led open source clubs in Andhra Pradesh. To start a club, email office@fossap.in with your college name and a founding team of at least 10 students. FOSS Andhra provides a resource kit, mentor access, and a speaker for your inaugural event at no cost. Full guide at fossap.in/programs/fossync.",
       },
     },
     {

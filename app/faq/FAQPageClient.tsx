@@ -39,7 +39,7 @@ export default function FAQPage() {
                 },
                 {
                     q: "What are the benefits of being a member?",
-                    a: "Members get access to exclusive workshops, mentorship from open source practitioners, opportunities to contribute to FOSStorm projects, early access to events, and a network spanning 700+ students and professionals across Andhra Pradesh."
+                    a: "Members get access to exclusive workshops, mentorship from open source practitioners, opportunities to contribute to FOSStorm projects, early access to events, and a network spanning students and professionals across Andhra Pradesh."
                 },
                 {
                     q: "Is there a fee for membership?",
@@ -52,7 +52,7 @@ export default function FAQPage() {
             questions: [
                 {
                     q: "What is FOSSynC and how can my college start a club?",
-                    a: "FOSSynC is our campus club programme with 9+ active chapters at AP universities including JNTU Kakinada, Andhra University, NIT Tadepalligudem, and IIT Tirupati. To start a club, email office@fossap.in with your college name and a founding team of at least 10 students. We provide a resource kit, mentor access, and a speaker for your first event — free of charge."
+                    a: "FOSSynC is our campus club programme for student-led open source clubs in Andhra Pradesh. To start a club, email office@fossap.in with your college name and a founding team of at least 10 students. We provide a resource kit, mentor access, and a speaker for your first event — free of charge."
                 },
                 {
                     q: "What open source projects does FOSS Andhra build?",
@@ -77,7 +77,7 @@ export default function FAQPage() {
                 },
                 {
                     q: "Can organisations sponsor FOSS Andhra?",
-                    a: "Yes. We offer event-level, programme-level, and annual sponsorship packages. Sponsors gain visibility across our 700+ member network, campus events, and online presence. Contact office@fossap.in or visit fossap.in/contribute/sponsor for details."
+                    a: "Yes. We offer event-level, programme-level, and annual sponsorship packages. Sponsors gain visibility across our member network, campus events, and online presence. Contact office@fossap.in or visit fossap.in/contribute/sponsor for details."
                 }
             ]
         }

@@ -3,13 +3,21 @@ import { prisma } from "@/lib/prisma"
 import Link from "next/link"
 import { ArrowLeft, Calendar, Clock, Eye } from "lucide-react"
 
-export const dynamic = "force-dynamic"
 import { generateBlogPostMetadata } from "@/components/seo-metadata"
 import { BlogPostJsonLd, BreadcrumbJsonLd } from "@/components/structured-data"
 import { Metadata } from "next"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import rehypeRaw from "rehype-raw"
+
+const nextSteps: Record<string, { href: string; label: string }> = {
+  "foss-andhra-internship-program-launch": { href: "/internships", label: "Check internship tracks, eligibility, and current openings" },
+  "github-student-developer-pack-apply-guide": { href: "/learn/git-github-basics", label: "Start the free Git and GitHub Basics course" },
+  "what-is-a-hackathon-beginners-guide": { href: "/events", label: "Browse upcoming FOSS Andhra events" },
+  "how-to-start-a-foss-club-at-your-college": { href: "/clubs", label: "Find approved campus clubs or register your own" },
+}
+
+export const dynamic = "force-dynamic"
 
 interface BlogPostPageProps {
   params: {
@@ -96,6 +104,8 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   } catch {
     // Ignore view count update errors during build/preview
   }
+
+  const nextStep = Object.prototype.hasOwnProperty.call(nextSteps, post.slug) ? nextSteps[post.slug] : undefined
 
   // Related posts from the same category (deep internal links for readers + crawlers)
   const relatedPosts = await prisma.blogPost.findMany({
@@ -221,6 +231,14 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                 {post.content}
               </ReactMarkdown>
             </div>
+
+            {nextStep && (
+              <p className="my-8 rounded-lg border bg-muted/40 p-4">
+                <Link href={nextStep.href} className="font-semibold text-primary hover:underline">
+                  {nextStep.label}
+                </Link>
+              </p>
+            )}
 
             {/* Tags (non-link: tag archive pages don't exist) */}
             {post.tags.length > 0 && (

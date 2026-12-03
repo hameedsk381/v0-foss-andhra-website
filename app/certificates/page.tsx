@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { CertificateLookup } from "./lookup-form"
 
 export const metadata: Metadata = {
-  title: "Verify a Certificate | FOSS Andhra",
+  title: "Verify a Certificate",
   description:
     "Verify a FOSS Andhra certificate online. Enter the code printed on the certificate (FOSSAP-CERT-XXXXXXXX) to confirm it is genuine and currently valid.",
   alternates: { canonical: "/certificates" },

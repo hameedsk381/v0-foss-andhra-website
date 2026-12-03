@@ -23,7 +23,7 @@ export const PROGRAMS: ProgramDefinition[] = [
     slug: "fosstar",
     logo: "/logos/fosstar-logo.png",
     themeClass: "text-fosstar",
-    description: "Connect with 700+ students, developers, and institutions driving open source adoption across Andhra Pradesh.",
+    description: "Connect with students, developers, and institutions driving open source adoption across Andhra Pradesh.",
   },
   {
     id: "fosserve",
@@ -39,7 +39,7 @@ export const PROGRAMS: ProgramDefinition[] = [
     slug: "fossync",
     logo: "/logos/fossync-logo.png",
     themeClass: "text-fossync",
-    description: "Student-led open source clubs on 9+ AP campuses — building the next generation of contributors and maintainers.",
+    description: "Start a student-led open source club in Andhra Pradesh with mentorship, workshops, and resources.",
   },
   {
     id: "fosstorm",

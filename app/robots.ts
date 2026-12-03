@@ -1,21 +1,22 @@
-
-import { MetadataRoute } from 'next'
+import type { MetadataRoute } from "next"
 
 export default function robots(): MetadataRoute.Robots {
-    const baseUrl = 'https://fossap.in'
-
-    return {
-        rules: {
-            userAgent: '*',
-            allow: '/',
-            disallow: [
-                '/api/*',
-                '/admin/*',
-                '/login',
-                '/membership/success',
-                '/profile/*',
-            ],
-        },
-        sitemap: `${baseUrl}/sitemap.xml`,
-    }
+  return {
+    rules: {
+      userAgent: "*",
+      allow: "/",
+      disallow: [
+        "/api/",
+        "/admin$",
+        "/admin/",
+        "/member$",
+        "/member/",
+        "/login",
+        "/membership/success",
+        "/profile/",
+        "/careers/offer/",
+      ],
+    },
+    sitemap: "https://fossap.in/sitemap.xml",
+  }
 }

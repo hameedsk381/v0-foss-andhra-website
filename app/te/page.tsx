@@ -6,7 +6,7 @@ import { te } from "@/lib/i18n/te"
 import { Card, CardContent } from "@/components/ui/card"
 
 export const metadata: Metadata = {
-  title: "FOSS ఆంధ్ర — ఆంధ్రప్రదేశ్‌లో ఓపెన్ సోర్స్ సంఘం | FOSS Andhra",
+  title: "FOSS ఆంధ్ర — ఆంధ్రప్రదేశ్‌లో ఓపెన్ సోర్స్ సంఘం",
   description:
     "ఆంధ్రప్రదేశ్‌లో ఫ్రీ & ఓపెన్ సోర్స్ సాఫ్ట్‌వేర్ సంఘం. తెలుగు విద్యార్థులు మరియు డెవలపర్ల కోసం ఉచిత లర్నింగ్ హబ్, FOSSynC క్లబ్‌లు, హ్యాకథాన్‌లు మరియు మెంటర్‌షిప్.",
   alternates: { canonical: "/te" },
@@ -36,7 +36,7 @@ export default function TeluguLandingPage() {
         </div>
 
         {/* Stats */}
-        <div className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div className="mx-auto mt-12 grid max-w-lg grid-cols-2 gap-4">
           {te.stats.map((s) => (
             <div key={s.label} className="rounded-lg border bg-muted/30 p-4">
               <p className="text-2xl font-bold text-primary">{s.value}</p>

@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic"
 
 // Private link: keep it out of search results.
 export const metadata: Metadata = {
-  title: "Offer Letter | FOSS Andhra",
+  title: "Offer Letter",
   robots: { index: false, follow: false },
 }
 

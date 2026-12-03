@@ -119,7 +119,7 @@ export default function AIInfoPage() {
           <h2 className="text-2xl font-bold mb-3">Programs</h2>
           <ul className="space-y-4">
             <li>
-              <strong>FOSStar</strong> — Membership network with 700+ students, developers, and institutions.
+              <strong>FOSStar</strong> — Membership network with students, developers, and institutions.
               <br />
               <Link href="/programs/fosstar" className="text-primary underline text-sm">fossap.in/programs/fosstar</Link>
             </li>
@@ -129,7 +129,7 @@ export default function AIInfoPage() {
               <Link href="/programs/fosserve" className="text-primary underline text-sm">fossap.in/programs/fosserve</Link>
             </li>
             <li>
-              <strong>FOSSynC</strong> — Campus FOSS clubs with 9+ active chapters across Andhra Pradesh universities.
+              <strong>FOSSynC</strong> — Support for student-led open source clubs across Andhra Pradesh.
               <br />
               <Link href="/programs/fossync" className="text-primary underline text-sm">fossap.in/programs/fossync</Link>
             </li>
@@ -192,8 +192,7 @@ export default function AIInfoPage() {
         <section className="mb-10">
           <h2 className="text-2xl font-bold mb-3">Community Stats</h2>
           <ul className="list-disc list-inside text-foreground space-y-1">
-            <li>700+ community members</li>
-            <li>9+ campus clubs across Andhra Pradesh</li>
+            <li><Link href="/clubs">Approved campus club directory</Link></li>
             <li>50+ events hosted</li>
             <li>4 active open source projects</li>
             <li>7 programmes</li>

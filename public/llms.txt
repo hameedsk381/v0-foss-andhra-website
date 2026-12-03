@@ -31,7 +31,7 @@ To build Andhra Pradesh's open source layer — empowering students to contribut
 ## Programs
 
 ### FOSStar — Membership Network
-700+ students, developers, and institutions across Andhra Pradesh. Tiers for students, professionals, and institutions.
+Students, developers, and institutions across Andhra Pradesh. Tiers for students, professionals, and institutions.
 https://fossap.in/programs/fosstar
 
 ### FOSServe — Education and Governance Deployment
@@ -39,7 +39,7 @@ Replacing proprietary software in AP schools and government offices with auditab
 https://fossap.in/programs/fosserve
 
 ### FOSSynC — Campus FOSS Clubs
-9+ active chapters at JNTU Kakinada, Andhra University, NIT Tadepalligudem, IIT Tirupati, SVU Tirupati, KL University, VIT-AP, RVR College, and GITAM. Building the next generation of open source contributors.
+Student-led campus clubs. Approved listings are published at https://fossap.in/clubs. Building the next generation of open source contributors.
 https://fossap.in/programs/fossync
 
 ### FOSStorm — Community Software Projects
@@ -59,8 +59,7 @@ Speakers, workshops, and policy advocacy for open source adoption in AP institut
 https://fossap.in/programs/fosspeaks
 
 ## Community Stats
-- 700+ community members
-- 9+ campus clubs across Andhra Pradesh
+- Approved campus club directory: https://fossap.in/clubs
 - 50+ events hosted
 - 4 active open source projects
 - 7 programmes

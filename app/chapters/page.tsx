@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  title: "FOSS Andhra City Chapters | FOSS Andhra",
+  title: "City Chapters in Andhra Pradesh",
   description:
     "Local FOSS Andhra chapters across Andhra Pradesh — Vijayawada, Visakhapatnam, Guntur, Tirupati and more. Meet open source enthusiasts in your city and attend local meetups.",
   alternates: { canonical: "/chapters" },

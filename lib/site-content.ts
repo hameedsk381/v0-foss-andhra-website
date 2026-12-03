@@ -88,29 +88,17 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
   heroTitle: "Building Andhra Pradesh's",
   heroTitleHighlight: "open future.",
   heroSubtitle:
-    "700+ students, developers and educators across 9 campuses — building open-source AI, Telugu computing, and civic tech for AP.",
+    "Students, developers and educators building open-source AI, Telugu computing, and civic technology in Andhra Pradesh.",
   heroCtaPrimaryLabel: "Join FOSStar",
   heroCtaPrimaryHref: "/membership",
   heroCtaSecondaryLabel: "Upcoming Events",
   heroCtaSecondaryHref: "/events",
   heroImage: "/stock/hero-community.jpg",
   stats: [
-    { value: "700+", label: "Community Members" },
-    { value: "9+", label: "Campus Clubs" },
     { value: "7", label: "Programmes" },
     { value: "4", label: "Open Projects" },
   ],
-  campusNames: [
-    "JNTU Kakinada",
-    "Andhra University",
-    "NIT Tadepalligudem",
-    "IIT Tirupati",
-    "SVU Tirupati",
-    "KL University",
-    "VIT-AP",
-    "RVR College",
-    "GITAM",
-  ],
+  campusNames: [],
   tagline:
     "Open source is not a product you buy. It is a public good you build, in your own language, on your own terms.",
   aboutEyebrow: "About",
@@ -155,7 +143,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
     { src: "/gallery/fosstar-event-1.jpg", title: "Planning Sprints", sub: "Roadmaps & working groups" },
     { src: "/stock/code-screen.jpg", title: "Hack Nights", sub: "Shipping open code" },
     { src: "/stock/workshop.jpg", title: "Hands-on Workshops", sub: "Skills, live and in person" },
-    { src: "/stock/collaboration.jpg", title: "Campus Meetups", sub: "9+ clubs statewide" },
+    { src: "/stock/collaboration.jpg", title: "Campus Meetups", sub: "Student-led open source" },
   ],
   valuesHeading: "Technology for people, not shareholders.",
   values: [
@@ -186,7 +174,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
   ],
   joinHeading: "Open source is AP's advantage.",
   joinSubtitle:
-    "Join 700+ members building the open technology layer for Andhra Pradesh's digital future.",
+    "Join our community building the open technology layer for Andhra Pradesh's digital future.",
   joinPrimaryLabel: "Join FOSStar",
   joinPrimaryHref: "/membership",
   joinSecondaryLabel: "Contribute",
@@ -233,8 +221,26 @@ async function readStoredContent(key: SiteContentKey): Promise<Record<string, un
 }
 
 export async function getHomeContent(): Promise<HomeContent> {
-  const stored = await readStoredContent(SITE_CONTENT_KEYS.home)
-  return stored ? { ...DEFAULT_HOME_CONTENT, ...stored } : DEFAULT_HOME_CONTENT
+  const [stored, clubs] = await Promise.all([
+    readStoredContent(SITE_CONTENT_KEYS.home),
+    prisma.programClub.findMany({
+      where: { active: true, status: "approved" },
+      select: { institution: true },
+      orderBy: { institution: "asc" },
+    }).catch((error) => {
+      console.error("Homepage: failed to load approved campus clubs", error)
+      return []
+    }),
+  ])
+  const content = { ...DEFAULT_HOME_CONTENT, ...stored }
+  return {
+    ...content,
+    heroSubtitle: /^700\+ students, developers and educators across 9 campuses/.test(content.heroSubtitle)
+      ? DEFAULT_HOME_CONTENT.heroSubtitle
+      : content.heroSubtitle,
+    stats: content.stats.filter(({ label }) => !["community members", "campus clubs"].includes(label.trim().toLowerCase())),
+    campusNames: [...new Set(clubs.map(({ institution }) => institution))],
+  }
 }
 
 export async function getFooterContent(): Promise<FooterContent> {

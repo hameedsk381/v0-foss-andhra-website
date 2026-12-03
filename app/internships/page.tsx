@@ -1,6 +1,9 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Clock, IndianRupee, MapPin, Users } from "lucide-react"
+import { prisma } from "@/lib/prisma"
+import { isOpeningAcceptingApplications } from "@/lib/careers"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { FAQJsonLd, BreadcrumbJsonLd } from "@/components/structured-data"
 
@@ -18,6 +21,9 @@ export const metadata: Metadata = {
   },
 }
 
+export const dynamic = "force-dynamic"
+
+const OPENINGS_URL = "/careers?type=internship"
 const SITE_URL = "https://fossap.in"
 
 const TRACKS = [
@@ -53,7 +59,16 @@ const FAQ = [
   },
 ]
 
-export default function InternshipsPage() {
+export default async function InternshipsPage() {
+  const openings = await prisma.careerOpening.findMany({
+    where: { type: "internship", status: "open", slug: { in: TRACKS.map(({ slug }) => slug) } },
+    select: { slug: true, status: true, applyDeadline: true },
+  }).catch((error) => {
+    console.error("Internships: failed to load track openings", error)
+    return null
+  })
+  const openSlugs = new Set(openings?.filter(isOpeningAcceptingApplications).map(({ slug }) => slug))
+
   return (
     <div className="min-h-screen bg-background">
       <BreadcrumbJsonLd
@@ -75,6 +90,9 @@ export default function InternshipsPage() {
             tools and systems that run a working nonprofit, and your contributions land in public
             repositories under your own name.
           </p>
+          <Button asChild className="mt-6">
+            <Link href={OPENINGS_URL}>View current internship openings</Link>
+          </Button>
         </header>
 
         {/* The facts */}
@@ -123,16 +141,21 @@ export default function InternshipsPage() {
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {TRACKS.map((track) => (
-              <Link key={track.slug} href={`/careers/${track.slug}`} className="group">
-                <Card className="h-full transition-shadow group-hover:shadow-md">
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-lg">{track.name} Internship</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-sm text-muted-foreground">{track.blurb}</p>
-                  </CardContent>
-                </Card>
-              </Link>
+              <Card key={track.slug}>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-lg">{track.name} Internship</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">{track.blurb}</p>
+                  {openSlugs.has(track.slug) ? (
+                    <Link href={`/careers/${track.slug}`} className="mt-3 inline-block text-sm font-semibold text-primary hover:underline">
+                      View {track.name} opening
+                    </Link>
+                  ) : openings && (
+                    <p className="mt-3 text-sm text-muted-foreground">No current opening</p>
+                  )}
+                </CardContent>
+              </Card>
             ))}
           </div>
         </section>
@@ -178,7 +201,7 @@ export default function InternshipsPage() {
             </li>
             <li>
               Browse{" "}
-              <Link href="/careers" className="font-medium text-primary hover:underline">
+              <Link href={OPENINGS_URL} className="font-medium text-primary hover:underline">
                 current internship openings
               </Link>{" "}
               and pick the track that fits you.

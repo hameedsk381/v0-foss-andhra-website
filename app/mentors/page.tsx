@@ -12,7 +12,7 @@ import { MentorshipRequestForm } from "./request-form"
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  title: "Find a Mentor — Open Source Mentorship | FOSS Andhra",
+  title: "Find a Mentor — Open Source Mentorship",
   description:
     "Get matched with experienced open source contributors and mentors across Andhra Pradesh and beyond. FOSStar members can request mentorship for free.",
   alternates: { canonical: "/mentors" },

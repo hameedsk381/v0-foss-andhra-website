@@ -32,7 +32,6 @@ interface HomeContent {
   heroCtaSecondaryHref: string
   heroImage: string
   stats: StatItem[]
-  campusNames: string[]
   tagline: string
   aboutEyebrow: string
   aboutLead: string
@@ -237,12 +236,10 @@ export default function SiteContentPage() {
               <CardTitle>Campus ticker</CardTitle>
             </CardHeader>
             <CardContent>
-              <Label>One campus per line</Label>
-              <Textarea
-                rows={6}
-                value={home.campusNames.join("\n")}
-                onChange={(e) => setHome({ ...home, campusNames: e.target.value.split("\n").map((s) => s.trim()).filter(Boolean) })}
-              />
+              <p className="text-sm text-muted-foreground">
+                The homepage lists institutions from approved, active campus clubs.
+                Manage these records in the campus club admin.
+              </p>
             </CardContent>
           </Card>
 

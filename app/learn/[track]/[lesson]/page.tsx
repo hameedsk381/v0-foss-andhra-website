@@ -29,9 +29,9 @@ export async function generateMetadata({
   params: { track: string; lesson: string }
 }): Promise<Metadata> {
   const data = await getLesson(params.track, params.lesson).catch(() => null)
-  if (!data) return { title: "Lesson not found | FOSS Andhra" }
+  if (!data) return { title: "Lesson not found" }
   return {
-    title: `${data.lesson.title} — ${data.track.title} | FOSS Andhra`,
+    title: `${data.lesson.title} — ${data.track.title}`,
     description: data.lesson.summary || data.track.description,
     alternates: { canonical: `/learn/${data.track.slug}/${data.lesson.slug}` },
   }

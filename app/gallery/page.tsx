@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import GalleryPageClient from "./GalleryPageClient"
 
 export const metadata: Metadata = {
-  title: "Gallery | FOSS Andhra Events & Community",
+  title: "Event and Community Photo Gallery",
   description:
     "Browse photos from FOSS Andhra events, workshops, hackathons, and community gatherings across Andhra Pradesh.",
   alternates: { canonical: "/gallery" },

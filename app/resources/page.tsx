@@ -10,7 +10,7 @@ import { ResourceOpenButton } from "./open-button"
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  title: "Resource Library — Kits, Templates & Guides | FOSS Andhra",
+  title: "Resource Library — Kits, Templates & Guides",
   description:
     "Free downloadable resources from FOSS Andhra: install fest kits, poster and slide templates, workshop guides and materials for running open source activities on your campus.",
   alternates: { canonical: "/resources" },

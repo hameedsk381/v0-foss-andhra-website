@@ -1,72 +1,84 @@
+import type { MetadataRoute } from "next"
+import { isOpeningAcceptingApplications, RESERVED_SLUGS } from "@/lib/careers"
+import { PROGRAMS } from "@/lib/programs"
 import { prisma } from "@/lib/prisma"
-import { MetadataRoute } from 'next'
 
 export const dynamic = "force-dynamic"
 
-const baseUrl = 'https://fossap.in'
+const baseUrl = "https://fossap.in"
+const publicPaths = [
+  "", "/about", "/programs", "/events", "/blog", "/contact", "/membership",
+  "/careers", "/internships", "/faq", "/gallery", "/clubs", "/chapters", "/learn", "/te",
+  "/contribute", "/contribute/donate", "/contribute/sponsor", "/contribute/volunteer",
+  "/privacy-policy", "/terms-of-service", "/refund-policy",
+  ...PROGRAMS.map(({ slug }) => `/programs/${slug}`),
+]
+
+async function publicRoutes(label: string, load: () => Promise<MetadataRoute.Sitemap>) {
+  try {
+    return await load()
+  } catch (error) {
+    console.error(`Sitemap: failed to load ${label}`, error)
+    return []
+  }
+}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-    // Static routes that should always be included
-    const routes = [
-        '',
-        '/about',
-        '/programs',
-        '/events',
-        '/blog',
-        '/contact',
-        '/membership',
-        '/careers',
-        '/internships',
-        '/faq',
-        '/gallery',
-        '/contribute',
-        '/contribute/donate',
-        '/contribute/sponsor',
-        '/contribute/volunteer',
-        '/privacy-policy',
-        '/terms-of-service',
-        '/refund-policy',
-    ].map((route) => ({
-        url: `${baseUrl}${route}`,
-        lastModified: new Date(),
-        changeFrequency: 'weekly' as const,
-        priority: route === '' ? 1 : 0.8,
-    }))
+  const groups = await Promise.all([
+    publicRoutes("blog posts", async () => {
+      const posts = await prisma.blogPost.findMany({
+        where: { status: "published" },
+        select: { slug: true, updatedAt: true },
+      })
+      return posts.map(({ slug, updatedAt }) => ({ url: `${baseUrl}/blog/${slug}`, lastModified: updatedAt }))
+    }),
+    publicRoutes("events", async () => {
+      const events = await prisma.event.findMany({
+        where: { status: { in: ["upcoming", "ongoing", "past"] } },
+        select: { id: true, updatedAt: true },
+      })
+      return events.map(({ id, updatedAt }) => ({ url: `${baseUrl}/events/${id}`, lastModified: updatedAt }))
+    }),
+    publicRoutes("career openings", async () => {
+      const openings = await prisma.careerOpening.findMany({
+        where: { status: "open", slug: { notIn: RESERVED_SLUGS } },
+        select: { slug: true, updatedAt: true, status: true, applyDeadline: true },
+      })
+      return openings.filter(isOpeningAcceptingApplications).map(({ slug, updatedAt }) => ({
+        url: `${baseUrl}/careers/${slug}`, lastModified: updatedAt,
+      }))
+    }),
+    publicRoutes("campus clubs", async () => {
+      const clubs = await prisma.programClub.findMany({
+        where: { active: true, status: "approved", slug: { not: "register" } },
+        select: { slug: true, updatedAt: true },
+      })
+      return clubs.map(({ slug, updatedAt }) => ({ url: `${baseUrl}/clubs/${slug}`, lastModified: updatedAt }))
+    }),
+    publicRoutes("city chapters", async () => {
+      const chapters = await prisma.chapter.findMany({
+        where: { status: "published" },
+        select: { slug: true, updatedAt: true },
+      })
+      return chapters.map(({ slug, updatedAt }) => ({ url: `${baseUrl}/chapters/${slug}`, lastModified: updatedAt }))
+    }),
+    publicRoutes("learning tracks", async () => {
+      const tracks = await prisma.learningTrack.findMany({
+        where: { status: "published" },
+        select: {
+          slug: true,
+          updatedAt: true,
+          LearningLesson: { where: { status: "published" }, select: { slug: true, updatedAt: true } },
+        },
+      })
+      return tracks.flatMap(({ slug, updatedAt, LearningLesson }) => {
+        const url = `${baseUrl}/learn/${slug}`
+        return [{ url, lastModified: updatedAt }, ...LearningLesson.map((lesson) => ({
+          url: `${url}/${lesson.slug}`, lastModified: lesson.updatedAt,
+        }))]
+      })
+    }),
+  ])
 
-    // Program detail pages
-    const programSlugs = [
-        'fosstar',
-        'fosserve',
-        'fossync',
-        'fosstorm',
-        'fosstart',
-        'fossterage',
-        'fosspeaks',
-    ]
-    const programRoutes = programSlugs.map((slug) => ({
-        url: `${baseUrl}/programs/${slug}`,
-        lastModified: new Date(),
-        changeFrequency: 'weekly' as const,
-        priority: 0.7,
-    }))
-
-    // Published blog posts (the most frequently changing content)
-    let blogRoutes: MetadataRoute.Sitemap = []
-    try {
-        const posts = await prisma.blogPost.findMany({
-            where: { status: 'published' },
-            orderBy: { publishedAt: 'desc' },
-            select: { slug: true, updatedAt: true, publishedAt: true },
-        })
-        blogRoutes = posts.map((post) => ({
-            url: `${baseUrl}/blog/${post.slug}`,
-            lastModified: post.publishedAt || post.updatedAt,
-            changeFrequency: 'weekly' as const,
-            priority: 0.6,
-        }))
-    } catch (error) {
-        console.error('Sitemap: failed to load blog posts', error)
-    }
-
-    return [...routes, ...programRoutes, ...blogRoutes]
+  return [...publicPaths.map((path) => ({ url: `${baseUrl}${path}` })), ...groups.flat()]
 }

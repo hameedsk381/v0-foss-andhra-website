@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic"
 export async function generateMetadata(): Promise<Metadata> {
   const content = await getHomeContent()
   return {
-    title: "FOSS Andhra | Open Source Community in Andhra Pradesh",
+    title: "Open Source Community in Andhra Pradesh",
     description: content.heroSubtitle,
     keywords:
       "FOSS Andhra, FOSSAP, open source software, free software, Andhra Pradesh, Linux community, FOSS education, open source training, open source community India",

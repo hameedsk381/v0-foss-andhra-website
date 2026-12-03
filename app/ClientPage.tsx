@@ -108,10 +108,8 @@ export default function Home({ content }: { content: HomeContent }) {
                 </Link>
               </div>
 
-              {/* Law of common region: the four stats read as one bar, not four loose chips.
-                  Von Restorff: the first stat is the one filled cell in the row. */}
-              <div className="mt-6 overflow-hidden rounded-lg border border-border bg-border">
-                <dl className="grid grid-cols-2 gap-px sm:grid-cols-4">
+              {content.stats.length > 0 && <div className="mt-6 overflow-hidden rounded-lg border border-border bg-border">
+                <dl className="grid grid-cols-2 gap-px sm:flex sm:[&>div]:flex-1">
                   {content.stats.map(({ value, label }, i) => (
                     <div key={label} className={cn("bg-card px-3.5 py-3", i === 0 && "bg-primary/5")}>
                       <dd className="text-lg font-bold leading-tight text-foreground">{value}</dd>
@@ -119,7 +117,7 @@ export default function Home({ content }: { content: HomeContent }) {
                     </div>
                   ))}
                 </dl>
-              </div>
+              </div>}
             </motion.div>
 
             <motion.div
@@ -141,7 +139,7 @@ export default function Home({ content }: { content: HomeContent }) {
         </section>
 
         {/* ══ CAMPUS TICKER ══════════════════════════════════ */}
-        <div className="w-full border-b border-border bg-background py-3.5 overflow-hidden" aria-label="Active FOSS campuses">
+        {content.campusNames.length > 0 && <div className="w-full border-b border-border bg-background py-3.5 overflow-hidden" aria-label="Approved FOSSynC campuses">
           <div className="ticker-track">
             {[...content.campusNames, ...content.campusNames].map((name, i) => (
               <span key={i} className="text-xs font-semibold text-muted-foreground uppercase tracking-[0.14em] shrink-0 px-5 inline-flex items-center gap-5">
@@ -150,7 +148,7 @@ export default function Home({ content }: { content: HomeContent }) {
               </span>
             ))}
           </div>
-        </div>
+        </div>}
 
         {/* ══ OPENINGS — careers & internships ═══════════════ */}
         <OpeningsSection openings={openings} loading={openingsLoading} />

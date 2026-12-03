@@ -9,7 +9,7 @@ import { getCurrentMember } from "@/lib/member/session"
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  title: "Learning Hub — Free Open Source Courses | FOSS Andhra",
+  title: "Learning Hub — Free Open Source Courses",
   description:
     "Free structured learning tracks from FOSS Andhra: Git and GitHub basics, Linux, and making your first open source contribution. Built for students across Andhra Pradesh.",
   alternates: { canonical: "/learn" },

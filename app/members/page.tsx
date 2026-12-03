@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils"
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  title: "Member Directory | FOSS Andhra",
+  title: "Member Directory",
   description:
     "Meet the students and professionals building open source in Andhra Pradesh. Browse public profiles of FOSS Andhra's FOSStar members — skills, GitHub, and contributions.",
   alternates: { canonical: "/members" },

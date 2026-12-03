@@ -9,7 +9,7 @@ import { PrintButton } from "@/components/member/print-button"
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  title: "Certificate Verification | FOSS Andhra",
+  title: "Certificate Verification",
   robots: { index: false, follow: false },
 }
 

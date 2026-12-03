@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card"
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  title: "Hackathons | FOSS Andhra",
+  title: "Hackathons",
   description:
     "Open source hackathons across Andhra Pradesh — student teams, real problem statements, FOSS-first judging. Register your team for the next FOSS Andhra hackathon.",
   alternates: { canonical: "/hackathons" },

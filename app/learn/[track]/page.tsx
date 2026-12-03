@@ -21,9 +21,9 @@ async function getTrack(slug: string) {
 
 export async function generateMetadata({ params }: { params: { track: string } }): Promise<Metadata> {
   const track = await getTrack(params.track).catch(() => null)
-  if (!track) return { title: "Track not found | FOSS Andhra" }
+  if (!track) return { title: "Track not found" }
   return {
-    title: `${track.title} — Learning Track | FOSS Andhra`,
+    title: `${track.title} — Learning Track`,
     description: track.description,
     alternates: { canonical: `/learn/${track.slug}` },
   }

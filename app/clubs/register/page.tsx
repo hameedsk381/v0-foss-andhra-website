@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { ClubRegisterForm } from "./register-form"
 
 export const metadata: Metadata = {
-  title: "Register a FOSSynC Campus Club | FOSS Andhra",
+  title: "Register a FOSSynC Campus Club",
   description:
     "Register your college's student-led open source club with FOSSynC by FOSS Andhra. Approved clubs get a public page, mentorship, install-fest kits and a place on the state-wide leaderboard.",
   alternates: { canonical: "/clubs/register" },

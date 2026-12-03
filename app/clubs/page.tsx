@@ -8,7 +8,7 @@ import { AnimatedButton } from "@/components/ui/animated-button"
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  title: "FOSSynC Campus Clubs & Leaderboard | FOSS Andhra",
+  title: "FOSSynC Campus Clubs & Leaderboard",
   description:
     "Directory of FOSSynC student-led open source clubs across Andhra Pradesh, ranked by active members. Register your campus club and climb the state-wide leaderboard.",
   alternates: { canonical: "/clubs" },
@@ -41,14 +41,14 @@ export default async function ClubsPage() {
           FOSSynC clubs are student-led open source communities at colleges, universities and polytechnics across
           Andhra Pradesh, mentored by FOSS Andhra. Clubs are ranked by their active member count.
         </p>
-        <div className="mt-4 flex flex-wrap justify-center gap-6 text-sm text-gray-700">
+        {clubs.length > 0 && <div className="mt-4 flex flex-wrap justify-center gap-6 text-sm text-gray-700">
           <span>
-            <strong className="text-xl text-gray-900">{clubs.length}</strong> clubs
+            <strong className="text-xl text-gray-900">{clubs.length}</strong> {clubs.length === 1 ? "approved club" : "approved clubs"}
           </span>
           <span>
             <strong className="text-xl text-gray-900">{totalMembers.toLocaleString("en-IN")}</strong> student members
           </span>
-        </div>
+        </div>}
         <div className="mt-6">
           <Link href="/clubs/register">
             <AnimatedButton>Register your campus club</AnimatedButton>
@@ -76,12 +76,11 @@ export default async function ClubsPage() {
                 </span>
                 <div>
                   <CardTitle className="text-base">
-                    <Link
-                      href={`/clubs/${club.slug}`}
-                      className="hover:text-primary hover:underline"
-                    >
-                      {club.name}
-                    </Link>
+                    {club.slug && club.slug !== "register" ? (
+                      <Link href={`/clubs/${club.slug}`} className="hover:text-primary hover:underline">
+                        {club.name}
+                      </Link>
+                    ) : club.name}
                   </CardTitle>
                   <p className="text-sm text-gray-500">
                     {club.institution} · {club.location}
@@ -100,7 +99,7 @@ export default async function ClubsPage() {
         {clubs.length === 0 && (
           <Card>
             <CardContent className="py-12 text-center text-gray-500">
-              No clubs listed yet — be the first to register yours.
+              Approved clubs will appear here once their registrations have been reviewed.
             </CardContent>
           </Card>
         )}
@@ -113,8 +112,8 @@ export default async function ClubsPage() {
           clubs. Registration is free for student teams.
         </p>
         <div className="mt-4">
-          <Link href="/clubs/register" className="font-semibold text-primary hover:underline">
-            Register your club →
+          <Link href="/programs/fossync" className="font-semibold text-primary hover:underline">
+            See how to start a campus club
           </Link>
         </div>
       </div>

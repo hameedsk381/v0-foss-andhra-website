@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useState, useEffect } from "react"
 import Image from "next/image"
 import { motion } from "framer-motion"
@@ -106,6 +107,18 @@ export default function GalleryPage() {
         subtitle="Explore implementations and initiatives from our seven programmes."
         image="/stock/panel.jpg"
       />
+
+      <section aria-labelledby="gallery-guide" className="app-container py-8">
+        <h2 id="gallery-guide" className="text-xl font-semibold">Explore FOSS Andhra in photos</h2>
+        <p className="mt-2 max-w-3xl text-muted-foreground">
+          Browse photos from open source workshops, hackathons, campus activities and community gatherings.
+          Search by event name or use the tags to find a programme or topic.
+        </p>
+        <p className="mt-3 text-muted-foreground">
+          Ready to take part? <Link href="/events" className="font-semibold text-primary hover:underline">Find an upcoming event</Link>
+          {" or "}<Link href="/clubs" className="font-semibold text-primary hover:underline">explore the campus club directory</Link>.
+        </p>
+      </section>
 
       {loading ? (
         <div className="flex items-center justify-center min-h-[400px]">

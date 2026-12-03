@@ -1,37 +1,19 @@
 "use client"
 
-import { useState, useEffect } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Users, GraduationCap, MapPin, CheckCircle, CalendarDays, Image } from "lucide-react"
+import { Users, GraduationCap, CheckCircle, CalendarDays, Image } from "lucide-react"
 import { ProgramHero } from "@/components/program-hero"
 import { PROGRAMS_BY_ID, PROGRAM_PHOTOS } from "@/lib/programs"
 
-interface Program {
-  title: string
-  description: string
-  mission?: string | null
-}
-
-export default function FOSSynCPage() {
-  const [programData, setProgramData] = useState<Program>({
-    title: PROGRAMS_BY_ID.fossync.displayName,
-    description: PROGRAMS_BY_ID.fossync.description,
-  })
-
-  useEffect(() => {
-    fetch("/api/programs/fossync")
-      .then(res => res.json())
-      .then(data => { if (data.success) setProgramData(data.data) })
-      .catch(console.error)
-  }, [])
+export default function FOSSynCPage({ title, description }: { title: string; description: string }) {
   return (
     <div className="flex flex-col min-h-screen">
       <ProgramHero
-        title={programData.title}
-        description={programData.description || "Student-led open source clubs on 9+ AP campuses"}
+        title={title}
+        description={description}
         color="#16a34a"
         logoSrc={PROGRAMS_BY_ID.fossync.logo}
         image={PROGRAM_PHOTOS.fossync}
@@ -63,12 +45,6 @@ export default function FOSSynCPage() {
                 hackathons, and community events. Through these activities, students build practical skills in Git,
                 Linux, Python, and web development — skills that complement formal coursework with real-world open
                 source experience that employers actively look for.
-              </p>
-
-              <p>
-                Since its launch, FOSSynC has grown to nine active chapters with over 700 student members across
-                Andhra Pradesh. Alumni of the programme have gone on to contribute to major open source projects,
-                secure internships at technology companies, and mentor the next cohort of student contributors.
               </p>
 
               <h2 className="text-xl font-bold mt-8 mb-3">Mission</h2>
@@ -121,21 +97,6 @@ export default function FOSSynCPage() {
                   </div>
                 ))}
               </div>
-            </div>
-
-            {/* Impact stats */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-              {[
-                { value: "9+", label: "Active Chapters" },
-                { value: "700+", label: "Student Members" },
-                { value: "25+", label: "Events Per Year" },
-                { value: "3", label: "States Reached" },
-              ].map((stat) => (
-                <div key={stat.label} className="text-center p-4 rounded-lg bg-fossync/5">
-                  <div className="text-3xl font-bold text-fossync mb-1">{stat.value}</div>
-                  <div className="text-sm text-muted-foreground">{stat.label}</div>
-                </div>
-              ))}
             </div>
 
             <div className="grid gap-6 md:grid-cols-3 mb-8">
@@ -192,14 +153,12 @@ export default function FOSSynCPage() {
                 FOSS community.
               </p>
               <div className="flex flex-wrap gap-4">
-                <Link href="/contact?subject=Start a FOSSynC Club">
-                  <Button className="bg-fossync hover:bg-fossync/90">Start a Club</Button>
-                </Link>
-                <Link href="/contact?subject=FOSSynC Resources">
-                  <Button variant="outline" className="border-fossync/30 text-fossync">
-                    View Resources
-                  </Button>
-                </Link>
+                <Button asChild className="bg-fossync hover:bg-fossync/90">
+                  <Link href="/clubs/register">Register a campus club</Link>
+                </Button>
+                <Button asChild variant="outline" className="border-fossync/30 text-fossync">
+                  <Link href="/clubs">Browse approved campus clubs</Link>
+                </Button>
               </div>
               <div className="mt-6 border-t border-fossync/20 pt-5">
                 <h3 className="mb-3 text-lg font-semibold">Related guide</h3>
@@ -210,99 +169,18 @@ export default function FOSSynCPage() {
             </div>
           </TabsContent>
 
-          <TabsContent value="clubs" className="mt-6" id="clubs">
-            <div className="mb-8">
-              <h3 className="text-2xl font-bold mb-6 flex items-center">
-                <MapPin className="mr-2 h-6 w-6 text-fossync" />
-                FOSSynC Club Network
-              </h3>
-
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {[
-                  {
-                    name: "JNTU FOSSynC",
-                    location: "Jawaharlal Nehru Technological University, Kakinada",
-                    members: 120,
-                    established: "2022",
-                  },
-                  {
-                    name: "Andhra University FOSSynC",
-                    location: "Andhra University, Visakhapatnam",
-                    members: 85,
-                    established: "2021",
-                  },
-                  {
-                    name: "SVU FOSSynC",
-                    location: "Sri Venkateswara University, Tirupati",
-                    members: 95,
-                    established: "2022",
-                  },
-                  {
-                    name: "NIT FOSSynC",
-                    location: "National Institute of Technology, Tadepalligudem",
-                    members: 110,
-                    established: "2021",
-                  },
-                  { name: "KLEF FOSSynC", location: "KL University, Guntur", members: 75, established: "2023" },
-                  { name: "VITAP FOSSynC", location: "VIT-AP University, Amaravati", members: 65, established: "2023" },
-                  {
-                    name: "IIT FOSSynC",
-                    location: "Indian Institute of Technology, Tirupati",
-                    members: 90,
-                    established: "2022",
-                  },
-                  {
-                    name: "RVR FOSSynC",
-                    location: "RVR & JC College of Engineering, Guntur",
-                    members: 55,
-                    established: "2023",
-                  },
-                  {
-                    name: "GITAM FOSSynC",
-                    location: "GITAM University, Visakhapatnam",
-                    members: 70,
-                    established: "2022",
-                  },
-                ].map((club, index) => (
-                  <Card key={index}>
-                    <CardHeader>
-                      <CardTitle>{club.name}</CardTitle>
-                      <CardDescription className="flex items-center text-sm">
-                        <MapPin className="h-4 w-4 mr-1" /> {club.location}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="flex justify-between text-sm mb-2">
-                        <span className="text-muted-foreground">Members:</span>
-                        <span className="font-medium">{club.members}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Established:</span>
-                        <span className="font-medium">{club.established}</span>
-                      </div>
-                    </CardContent>
-                    <CardFooter>
-                      <Link
-                        href="/contact?subject=Club Inquiry"
-                        className="w-full"
-                      >
-                        <Button variant="outline" className="w-full text-fossync border-fossync/30">
-                          Inquire for Details
-                        </Button>
-                      </Link>
-                    </CardFooter>
-                  </Card>
-                ))}
-              </div>
-
-              <div className="mt-8 text-center">
-                <Link href="#clubs">
-                  <Button variant="outline" className="mt-4 border-fossync/30 text-fossync">
-                    Refresh Club Network
-                  </Button>
-                </Link>
-              </div>
-            </div>
+          <TabsContent value="clubs" className="mt-6">
+            <Card>
+              <CardHeader><CardTitle>FOSSynC club directory</CardTitle></CardHeader>
+              <CardContent>
+                <p className="mb-4 text-muted-foreground">
+                  The directory lists active campus clubs after FOSS Andhra approves their registrations.
+                </p>
+                <Button asChild variant="outline">
+                  <Link href="/clubs">Browse approved campus clubs</Link>
+                </Button>
+              </CardContent>
+            </Card>
           </TabsContent>
 
 
