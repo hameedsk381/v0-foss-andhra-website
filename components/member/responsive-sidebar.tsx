@@ -45,7 +45,7 @@ const groups = [
 
 const mentorItem = { href: "/member/internships/mentor", label: "Mentor workspace", icon: UsersRound }
 
-export function MemberResponsiveSidebar({ isMentor = false }: { isMentor?: boolean }) {
+export function MemberResponsiveSidebar({ isMentor = false, isStaff = false }: { isMentor?: boolean; isStaff?: boolean }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const pathname = usePathname()
   const { data: session } = useSession()
@@ -53,7 +53,11 @@ export function MemberResponsiveSidebar({ isMentor = false }: { isMentor?: boole
   const [chatUnread, setChatUnread] = useState(0)
   const navigation = groups.map((group) => ({
     ...group,
-    items: group.items.flatMap((item) => isMentor && item.href === "/member/internships" ? [item, mentorItem] : [item]),
+    items: group.items.flatMap((item) => {
+      if (isMentor && item.href === "/member/internships") return [item, mentorItem]
+      if (isStaff && item.href === "/member/profile") return [item, { href: "/member/hr", label: "Staff workspace", icon: Briefcase }]
+      return [item]
+    }),
   }))
   const items = navigation.flatMap((group) => group.items)
   const activeHref = items.reduce((active, item) => {

@@ -63,6 +63,7 @@ const navSections: { label: string; items: { href: string; label: string; icon: 
     items: [
       { href: "/admin/members", label: "Members", icon: Users },
       { href: "/admin/careers", label: "Careers", icon: Briefcase },
+      { href: "/admin/hr", label: "Human resources", icon: Briefcase },
       { href: "/admin/internships", label: "Internships", icon: GraduationCap },
       { href: "/admin/chat", label: "Member Chat", icon: MessagesSquare },
       { href: "/admin/mentors", label: "Mentorship", icon: Users },
@@ -194,7 +195,7 @@ export function ResponsiveSidebar() {
                 <div className="mx-2 mb-1.5 border-t border-white/10" aria-hidden="true" />
               )}
               <div className="space-y-0.5">
-                {section.items.filter((item) => canDelete || item.href !== "/admin/settings").map((item) => {
+                {section.items.filter((item) => canDelete || !["/admin/settings", "/admin/hr"].includes(item.href)).map((item) => {
                   const Icon = item.icon
                   const isActive = pathname === item.href ||
                     (item.href !== "/admin" && pathname.startsWith(item.href))

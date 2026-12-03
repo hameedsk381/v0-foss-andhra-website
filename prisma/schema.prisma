@@ -249,6 +249,7 @@ model Member {
   LearningProgress LearningProgress[]
   ChatMember       ChatMember[]
   ChatMessage      ChatMessage[]
+  hrEmployee       HrEmployee?
 
   @@index([status])
   @@index([expiryDate])
@@ -1076,4 +1077,94 @@ model ChatMessage {
 
   @@index([channelId, createdAt])
   @@index([channelId, deletedAt])
+}
+
+model HrEmployee {
+  id String @id @default(cuid())
+  memberId String? @unique
+  member Member? @relation(fields: [memberId], references: [id], onDelete: SetNull)
+  email String @unique
+  name String
+  department String
+  title String
+  startDate DateTime @db.Date
+  endDate DateTime? @db.Date
+  managerId String?
+  manager HrEmployee? @relation("HrReportingLine", fields: [managerId], references: [id], onDelete: SetNull)
+  reports HrEmployee[] @relation("HrReportingLine")
+  applicationId String? @unique
+  phone String?
+  annualLeaveDays Int @default(0)
+  tasks HrChecklist[]
+  requests HrRequest[]
+  attendance HrAttendance[]
+  documents HrDocument[]
+  reviews HrReview[]
+  events HrAudit[]
+}
+
+model HrChecklist {
+  id String @id @default(cuid())
+  employeeId String
+  employee HrEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  phase String
+  title String
+  done Boolean @default(false)
+  @@index([employeeId, phase])
+}
+
+model HrRequest {
+  id String @id @default(cuid())
+  employeeId String
+  employee HrEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  kind String
+  startDate DateTime @db.Date
+  endDate DateTime @db.Date
+  reason String
+  status String @default("pending")
+  response String?
+  createdAt DateTime @default(now())
+  @@index([employeeId, status])
+}
+
+model HrAttendance {
+  employeeId String
+  employee HrEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  date DateTime @db.Date
+  status String
+  @@id([employeeId, date])
+}
+
+model HrHoliday {
+  date DateTime @id @db.Date
+  title String
+}
+
+model HrDocument {
+  id String @id @default(cuid())
+  employeeId String
+  employee HrEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  title String
+  url String
+  @@index([employeeId])
+}
+
+model HrReview {
+  id String @id @default(cuid())
+  employeeId String
+  employee HrEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  date DateTime @db.Date
+  outcome String
+  notes String
+  @@index([employeeId, date])
+}
+
+model HrAudit {
+  id String @id @default(cuid())
+  employeeId String
+  employee HrEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  actor String
+  action String
+  date DateTime @default(now())
+  @@index([employeeId, date])
 }
