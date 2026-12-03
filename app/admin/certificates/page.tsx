@@ -1,5 +1,7 @@
 "use client"
 
+import { useAdminPermissions } from "@/components/admin/permissions"
+
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { Copy, ExternalLink, Plus, RotateCcw, Trash2, XCircle } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -42,6 +44,7 @@ const emptyForm = {
 }
 
 export default function AdminCertificatesPage() {
+  const { canDelete } = useAdminPermissions()
   const { toast } = useToast()
   const [certificates, setCertificates] = useState<Certificate[]>([])
   const [loading, setLoading] = useState(true)
@@ -285,9 +288,9 @@ export default function AdminCertificatesPage() {
                             <RotateCcw className="h-3 w-3" />
                           </Button>
                         )}
-                        <Button size="sm" variant="outline" className="text-red-600" onClick={() => remove(c)}>
+                        {canDelete && <Button size="sm" variant="outline" className="text-red-600" onClick={() => remove(c)}>
                           <Trash2 className="h-3 w-3" />
-                        </Button>
+                        </Button>}
                       </div>
                     </td>
                   </tr>

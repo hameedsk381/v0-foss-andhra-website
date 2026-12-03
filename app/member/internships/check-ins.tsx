@@ -32,6 +32,7 @@ export function InternshipCheckIns({ id, entries, week, weekStart, current, canS
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
+  const [workDraft, setWorkDraft] = useState<{ week: string | undefined; value: string }>()
   const latestFeedback = internView ? entries.find((entry) => entry.feedback) : undefined
 
   async function save(data: object, success: string) {
@@ -77,7 +78,10 @@ export function InternshipCheckIns({ id, entries, week, weekStart, current, canS
           {internView && <p className="text-sm text-muted-foreground">{current ? "Submitted. You can edit this report until your mentor reviews it." : suggestedSummary ? "We’ve added this week’s work. Review and edit the summary before submitting." : "Summarize this week’s progress for your mentor."}</p>}
           <div className="space-y-1 text-sm">
             <label htmlFor={`report-work-${id}`}>Work done</label>
-            <Textarea id={`report-work-${id}`} name="workDone" defaultValue={current?.workDone ?? suggestedSummary} required maxLength={2000} rows={suggestedSummary && !current ? 5 : 3} />
+            <Textarea id={`report-work-${id}`} name="workDone"
+              value={workDraft && workDraft.week === weekStart ? workDraft.value : current?.workDone ?? suggestedSummary ?? ""}
+              onChange={(event) => setWorkDraft({ week: weekStart, value: event.target.value })}
+              required maxLength={2000} rows={suggestedSummary && !current ? 5 : 3} />
           </div>
           <label className="block space-y-1 text-sm">
             <span>Next steps</span>

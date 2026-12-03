@@ -1,5 +1,7 @@
 import type React from "react"
 import { redirect } from "next/navigation"
+import { headers } from "next/headers"
+import { adminHome, canAccessAdminPath } from "@/lib/auth/roles"
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/app/api/auth/[...nextauth]/route"
 import { ResponsiveSidebar } from "@/components/admin/responsive-sidebar"
@@ -26,6 +28,7 @@ export default async function AdminLayout({
   const current = await refreshAdminSession(session)
   if (!current) redirect("/login")
   const role = (current.user as { role: AdminRole }).role
+  if (!canAccessAdminPath(role, headers().get("x-foss-admin-path") ?? "/admin")) redirect(adminHome(role))
 
   return (
     <AdminPermissions role={role}>

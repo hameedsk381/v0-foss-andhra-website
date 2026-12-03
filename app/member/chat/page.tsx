@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils"
 interface ChatItem {
   id: string
   kind: "channel" | "dm"
+  canModerate?: boolean
   name: string
   description: string | null
   isPublic: boolean
@@ -531,6 +532,7 @@ export default function MemberChatPage() {
                     {active.description ? ` · ${active.description}` : ""}
                   </p>
                 )}
+                {active.canModerate && <p className="text-xs font-medium text-primary">Channel moderator</p>}
               </div>
               <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0" aria-label="Search messages" aria-pressed={messageSearchOpen} onClick={() => {
                 setMessageSearchOpen(!messageSearchOpen)
@@ -601,7 +603,7 @@ export default function MemberChatPage() {
                         >
                           {m.deleted ? "This message was deleted" : m.body}
                         </p>
-                        {m.mine && !m.deleted && (
+                        {(m.mine || active.canModerate) && !m.deleted && (
                           <button
                             type="button"
                             onClick={() => removeMessage(m)}

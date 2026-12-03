@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { canManageInternships } from "@/lib/auth/roles"
 import { requireAdminSession } from "@/lib/auth/admin"
 import { internshipToday, internshipWeekStart } from "@/lib/internships"
 import { formatLongDate } from "@/lib/internship-offer"
@@ -13,10 +14,10 @@ import { ProjectForm } from "./project-form"
 export const dynamic = "force-dynamic"
 
 export default async function InternshipProjectsPage() {
-  const { session, authError } = await requireAdminSession(["admin", "editor", "viewer"])
+  const { session, authError } = await requireAdminSession(["admin", "editor", "viewer", "internship_manager"])
   if (authError) redirect(authError.status === 401 ? "/admin/login" : "/admin")
   const role = (session?.user as { role?: string } | undefined)?.role?.toLowerCase()
-  const canManage = role === "admin" || role === "editor"
+  const canManage = canManageInternships(role)
   const today = internshipToday()
   const weekStart = internshipWeekStart(today)
   const [projects, eligible] = await Promise.all([

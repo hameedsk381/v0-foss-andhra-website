@@ -1,5 +1,7 @@
 "use client"
 
+import { showsWorkspace, type MemberWorkspaces } from "@/lib/member/workspaces"
+
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -34,18 +36,18 @@ const groups = [
     { href: "/member/resources", label: "Resources", icon: FileText },
     { href: "/member/applications", label: "My applications", icon: Briefcase },
     { href: "/member/internships", label: "My internships", icon: GraduationCap },
+    { href: "/member/internships/mentor", label: "Mentor workspace", icon: UsersRound },
     { href: "/member/certificates", label: "Certificates", icon: Award },
   ] },
   { label: "Account", items: [
     { href: "/member/membership", label: "Membership", icon: CreditCard },
     { href: "/member/profile", label: "Profile", icon: User },
+    { href: "/member/hr", label: "Staff workspace", icon: Briefcase },
     { href: "/member/settings", label: "Settings", icon: Settings },
   ] },
 ]
 
-const mentorItem = { href: "/member/internships/mentor", label: "Mentor workspace", icon: UsersRound }
-
-export function MemberResponsiveSidebar({ isMentor = false, isStaff = false }: { isMentor?: boolean; isStaff?: boolean }) {
+export function MemberResponsiveSidebar({ workspaces }: { workspaces: MemberWorkspaces }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const pathname = usePathname()
   const { data: session } = useSession()
@@ -53,11 +55,7 @@ export function MemberResponsiveSidebar({ isMentor = false, isStaff = false }: {
   const [chatUnread, setChatUnread] = useState(0)
   const navigation = groups.map((group) => ({
     ...group,
-    items: group.items.flatMap((item) => {
-      if (isMentor && item.href === "/member/internships") return [item, mentorItem]
-      if (isStaff && item.href === "/member/profile") return [item, { href: "/member/hr", label: "Staff workspace", icon: Briefcase }]
-      return [item]
-    }),
+    items: group.items.filter((item) => showsWorkspace(item.href, workspaces)),
   }))
   const items = navigation.flatMap((group) => group.items)
   const activeHref = items.reduce((active, item) => {

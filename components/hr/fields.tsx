@@ -24,8 +24,8 @@ export function HrSelect({ label, name, value, choices }: {
   </label>
 }
 
-export function HrSection({ title, children }: { title: string; children: ReactNode }) {
-  return <section className="min-w-0 space-y-4 rounded-xl border bg-card p-4 sm:p-6">
+export function HrSection({ title, children, id }: { title: string; children: ReactNode; id?: string }) {
+  return <section id={id} className="min-w-0 scroll-mt-20 space-y-4 rounded-xl border bg-card p-4 sm:p-6">
     <h2 className="text-lg font-semibold">{title}</h2>
     {children}
   </section>

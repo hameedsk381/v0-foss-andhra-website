@@ -18,6 +18,8 @@ Use the Member Portal to manage your FOSS Andhra membership, connect with other 
 
 On desktop, use the sidebar. On mobile, open the menu in the upper left. The bell in the mobile header opens Notifications.
 
+The portal shows links based on your account. **My applications** appears once you have an application, and **My internships** appears when you have your own placement. Approved mentors use **Mentor workspace**. Employees see **Staff workspace** after HR links their verified member account.
+
 ## Join and sign in
 
 1. If you’re joining FOSS Andhra, choose **Join FOSStar** and follow the instructions for your membership option. Keep the email address you registered with.
@@ -98,12 +100,12 @@ Open **My internships** after accepting your internship offer. Check the start a
 3. If you’re blocked, describe what you need in **Blocker** and save. Once it’s resolved, clear the blocker, update your results, and choose **Submit for review**.
 4. A submitted task shows **In review**. If your mentor requests changes, open the task, read the feedback, make the changes, and submit again. An approved task shows **Done**.
 
-### Log daily activity
+### Report activity for the week
 
-1. Open **Daily activity** and choose **Log or edit an activity**.
-2. Check the work date in IST. Select a related task when there is one, or leave it as **General internship work**.
-3. Enter your time in minutes or choose a quick duration. Describe the work and the result or what you learned. Add an evidence link if useful.
-4. Choose **Save activity**. There is one entry per day. Use **Activity history** to review earlier entries and select the relevant date in the form to update an editable entry.
+1. Open **Weekly activity**. On a phone, choose **Edit day** for the date you want. On a desktop, use Tab or Alt and the arrow keys to move between cells.
+2. Select a related task or leave it as **General work**. Enter the minutes you spent, describe the work and outcome, and add an evidence link if useful.
+3. Choose **Save week** to save the changed days together. If a cell is highlighted, fix the entry and save again.
+4. Open **Earlier activity** to review saved entries. Attendance times are shown alongside each day. Use **Attendance** to record or correct them.
 
 ### Record attendance
 
@@ -128,9 +130,9 @@ In Chrome or Edge, open **My internships** and choose **Install workspace**. Fol
 
 ### If you’re an assigned mentor
 
-Open **Mentor workspace** from the same member portal. Use **Waiting for review** to find submissions, open the relevant task to approve it or request changes, and leave feedback on weekly check-ins. Under an assigned intern, use **Assign a task** to specify the deliverable and due date. Select a project milestone if the intern is enrolled in a project with an available milestone. When the intern is ready, use **Recommend completion**.
+Open **Mentor workspace** from the same member portal. Use **Reviews and blockers** to find submissions and blocked tasks. Open the relevant task to approve it or request changes, use **Weekly activity** to read each assigned intern’s saved entries, and leave feedback on weekly check-ins. Under an assigned intern, use **Assign a task** to specify the deliverable and due date. Select a project milestone if the intern is enrolled in a project with an available milestone. When the intern is ready, use **Recommend completion**.
 
-For attendance corrections, use **Review attendance** in **Waiting for review**. Check the intern’s proposed times, choose a decision, and leave a note. Approval updates the attendance record.
+For attendance corrections, use **Review attendance** in **Reviews and blockers**. Check the intern’s proposed times, choose a decision, and leave a note. Approval updates the attendance record.
 
 [My internships](https://fossap.in/member/internships) · [Mentor workspace](https://fossap.in/member/internships/mentor)
 

@@ -1,11 +1,12 @@
 import { MemberPageHeading } from "@/components/member/page-heading"
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { Briefcase, CalendarClock, FileText, MapPin } from "lucide-react"
+import { CalendarClock, FileText, MapPin } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { prisma } from "@/lib/prisma"
+import { memberRecordEmail } from "@/lib/member/workspace-access"
 import { getCurrentMember } from "@/lib/member/session"
 import { typeLabel } from "@/lib/careers"
 import { formatDateTime, formatLongDate, officeLine } from "@/lib/internship-offer"
@@ -36,7 +37,7 @@ export default async function MyApplicationsPage() {
   if (!member) redirect("/login")
 
   const applications = await prisma.careerApplication.findMany({
-    where: { email: { equals: member.email.trim(), mode: "insensitive" } },
+    where: { email: memberRecordEmail(member.email) },
     orderBy: { createdAt: "desc" },
     select: {
       id: true,
@@ -53,96 +54,86 @@ export default async function MyApplicationsPage() {
     },
   })
 
+  if (applications.length === 0) redirect("/member")
+
   return (
     <div className="space-y-6">
       <MemberPageHeading title="My applications" description="Track your internship and job applications, interviews, and offers." />
 
-      {applications.length === 0 ? (
-        <Card>
-          <CardContent className="space-y-3 p-8 text-center">
-            <Briefcase className="mx-auto h-8 w-8 text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">You haven&apos;t applied for anything yet.</p>
-            <Link href="/careers">
-              <Button>Browse openings</Button>
-            </Link>
-          </CardContent>
-        </Card>
-      ) : (
-        applications.map((a) => {
-          const status = STATUS[a.status] ?? { label: a.status, tone: "secondary" as const }
-          const step = a.status === "rejected" ? -1 : stepIndex(a)
-          const title = a.CareerOpening?.title ?? "General application"
-          const interviewUpcoming = a.interviewAt && a.interviewAt.getTime() > Date.now()
-          return (
-            <Card key={a.id}>
-              <CardContent className="space-y-4 p-5">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <h2 className="font-semibold">{title}</h2>
-                    <p className="text-xs text-muted-foreground">
-                      {a.CareerOpening ? typeLabel(a.CareerOpening.type) + " · " : ""}Applied {formatLongDate(a.createdAt)}
-                    </p>
-                  </div>
-                  <Badge variant={status.tone}>{status.label}</Badge>
-                </div>
-
-                {step >= 0 && (
-                  <ol className="grid grid-cols-4 gap-2 text-center text-xs">
-                    {STEPS.map((s, i) => (
-                      <li key={s} className="space-y-1">
-                        <div className={`h-1.5 rounded-full ${i <= step ? "bg-primary" : "bg-muted"}`} />
-                        <span className={i <= step ? "font-medium text-foreground" : "text-muted-foreground"}>{s}</span>
-                      </li>
-                    ))}
-                  </ol>
-                )}
-
-                {a.interviewAt && !a.offerRef && a.status !== "rejected" && (
-                  <div className="rounded-lg border bg-muted/40 p-3 text-sm">
-                    <p className="flex items-center gap-2 font-medium">
-                      <CalendarClock className="h-4 w-4" />
-                      {interviewUpcoming ? "Interview" : "Interview held"}: {formatDateTime(a.interviewAt)} (IST)
-                    </p>
-                    <p className="mt-1 flex items-center gap-2 text-muted-foreground">
-                      <MapPin className="h-4 w-4" /> {officeLine()}
-                    </p>
-                    {a.interviewNote && <p className="mt-2 whitespace-pre-wrap">{a.interviewNote}</p>}
-                  </div>
-                )}
-
-                {a.offerRef && a.offerToken && a.startDate && a.status !== "rejected" && (
-                  <div className="space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
-                    <p className="font-medium">
-                      Offer {a.offerRef} · {formatLongDate(a.startDate)}
-                      {a.endDate ? ` – ${formatLongDate(a.endDate)}` : ""}
-                    </p>
-                    <p className="text-muted-foreground">Reporting at {officeLine()}.</p>
-                    <Button asChild variant="outline" size="sm">
-                      <Link href={`/careers/offer/${a.offerToken}`}>
-                        <FileText className="mr-2 h-4 w-4" /> {a.offerAcceptedAt ? "View offer letter" : "Review and accept offer"}
-                      </Link>
-                    </Button>
-                    {a.offerAcceptedAt && (a.CareerOpening?.type === "internship" ||
-                      (!a.CareerOpening && a.offerRef.startsWith("FOSSAP/INT/"))) && (
-                      <Button asChild size="sm"><Link href="/member/internships">Open internship dashboard</Link></Button>
-                    )}
-                  </div>
-                )}
-
-                {a.status === "rejected" && (
-                  <p className="text-sm text-muted-foreground">
-                    We couldn&apos;t offer you a place this time. New openings are posted on{" "}
-                    <Link href="/careers" className="text-primary underline">
-                      Careers
-                    </Link>
-                    .
+      {applications.map((a) => {
+        const status = STATUS[a.status] ?? { label: a.status, tone: "secondary" as const }
+        const step = a.status === "rejected" ? -1 : stepIndex(a)
+        const title = a.CareerOpening?.title ?? "General application"
+        const interviewUpcoming = a.interviewAt && a.interviewAt.getTime() > Date.now()
+        return (
+          <Card key={a.id}>
+            <CardContent className="space-y-4 p-5">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h2 className="font-semibold">{title}</h2>
+                  <p className="text-xs text-muted-foreground">
+                    {a.CareerOpening ? typeLabel(a.CareerOpening.type) + " · " : ""}Applied {formatLongDate(a.createdAt)}
                   </p>
-                )}
-              </CardContent>
-            </Card>
-          )
-        })
-      )}
+                </div>
+                <Badge variant={status.tone}>{status.label}</Badge>
+              </div>
+
+              {step >= 0 && (
+                <ol className="grid grid-cols-4 gap-2 text-center text-xs">
+                  {STEPS.map((s, i) => (
+                    <li key={s} className="space-y-1">
+                      <div className={`h-1.5 rounded-full ${i <= step ? "bg-primary" : "bg-muted"}`} />
+                      <span className={i <= step ? "font-medium text-foreground" : "text-muted-foreground"}>{s}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+
+              {a.interviewAt && !a.offerRef && a.status !== "rejected" && (
+                <div className="rounded-lg border bg-muted/40 p-3 text-sm">
+                  <p className="flex items-center gap-2 font-medium">
+                    <CalendarClock className="h-4 w-4" />
+                    {interviewUpcoming ? "Interview" : "Interview held"}: {formatDateTime(a.interviewAt)} (IST)
+                  </p>
+                  <p className="mt-1 flex items-center gap-2 text-muted-foreground">
+                    <MapPin className="h-4 w-4" /> {officeLine()}
+                  </p>
+                  {a.interviewNote && <p className="mt-2 whitespace-pre-wrap">{a.interviewNote}</p>}
+                </div>
+              )}
+
+              {a.offerRef && a.offerToken && a.startDate && a.status !== "rejected" && (
+                <div className="space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
+                  <p className="font-medium">
+                    Offer {a.offerRef} · {formatLongDate(a.startDate)}
+                    {a.endDate ? ` – ${formatLongDate(a.endDate)}` : ""}
+                  </p>
+                  <p className="text-muted-foreground">Reporting at {officeLine()}.</p>
+                  <Button asChild variant="outline" size="sm">
+                    <Link href={`/careers/offer/${a.offerToken}`}>
+                      <FileText className="mr-2 h-4 w-4" /> {a.offerAcceptedAt ? "View offer letter" : "Review and accept offer"}
+                    </Link>
+                  </Button>
+                  {a.offerAcceptedAt && (a.CareerOpening?.type === "internship" ||
+                    (!a.CareerOpening && a.offerRef.startsWith("FOSSAP/INT/"))) && (
+                    <Button asChild size="sm"><Link href="/member/internships">Open internship dashboard</Link></Button>
+                  )}
+                </div>
+              )}
+
+              {a.status === "rejected" && (
+                <p className="text-sm text-muted-foreground">
+                  We couldn&apos;t offer you a place this time. New openings are posted on{" "}
+                  <Link href="/careers" className="text-primary underline">
+                    Careers
+                  </Link>
+                  .
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        )
+      })}
     </div>
   )
 }

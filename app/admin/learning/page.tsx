@@ -1,5 +1,7 @@
 "use client"
 
+import { useAdminPermissions } from "@/components/admin/permissions"
+
 import { useCallback, useEffect, useState } from "react"
 import { BookOpen, ExternalLink, Plus, Trash2 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -40,6 +42,7 @@ const emptyTrackForm = { title: "", description: "", level: "beginner", estimate
 const emptyLessonForm = { title: "", summary: "", content: "", durationMin: "10", status: "draft" }
 
 export default function AdminLearningPage() {
+  const { canDelete } = useAdminPermissions()
   const { toast } = useToast()
   const [tracks, setTracks] = useState<Track[]>([])
   const [loading, setLoading] = useState(true)
@@ -265,9 +268,9 @@ export default function AdminLearningPage() {
                     <Button size="sm" variant="outline" onClick={() => openEditTrack(selected)}>
                       Edit track
                     </Button>
-                    <Button size="sm" variant="outline" className="text-red-600" onClick={() => deleteTrack(selected)}>
+                    {canDelete && <Button size="sm" variant="outline" className="text-red-600" onClick={() => deleteTrack(selected)}>
                       <Trash2 className="h-3 w-3" />
-                    </Button>
+                    </Button>}
                   </div>
                 </div>
 
@@ -313,9 +316,9 @@ export default function AdminLearningPage() {
                               <Button size="sm" variant="outline" onClick={() => openEditLesson(l)}>
                                 Edit
                               </Button>
-                              <Button size="sm" variant="outline" className="text-red-600" onClick={() => deleteLesson(l)}>
+                              {canDelete && <Button size="sm" variant="outline" className="text-red-600" onClick={() => deleteLesson(l)}>
                                 <Trash2 className="h-3 w-3" />
-                              </Button>
+                              </Button>}
                             </div>
                           </td>
                         </tr>

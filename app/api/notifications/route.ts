@@ -1,4 +1,4 @@
-import { hasValidApiKey } from "@/lib/auth/admin"
+import { requireAdminAccess } from "@/lib/auth/admin"
 import { NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/app/api/auth/[...nextauth]/route"
@@ -38,10 +38,8 @@ export async function GET() {
 // POST - Create notification
 export async function POST(request: Request) {
   try {
-    const session = await getServerSession(authOptions)
-    if (!hasValidApiKey() && (!session || (session.user as any).userType !== "admin")) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
+    const authError = await requireAdminAccess(["admin"])
+    if (authError) return authError
 
     const body = await request.json()
     const { userId, type, title, message, link } = body

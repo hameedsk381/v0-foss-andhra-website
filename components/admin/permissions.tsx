@@ -1,7 +1,7 @@
 "use client"
 
 import { createContext, useContext, type ReactNode } from "react"
-import type { AdminRole } from "@/lib/auth/admin"
+import { canDeleteAdminRecords, type AdminRole } from "@/lib/auth/roles"
 
 const AdminRoleContext = createContext<AdminRole>("viewer")
 
@@ -11,5 +11,5 @@ export function AdminPermissions({ role, children }: { role: AdminRole; children
 
 export function useAdminPermissions() {
   const role = useContext(AdminRoleContext)
-  return { canEdit: role === "admin" || role === "editor", canDelete: role === "admin" }
+  return { role, canEdit: role === "admin" || role === "editor", canDelete: canDeleteAdminRecords(role) }
 }

@@ -1114,6 +1114,8 @@ model HrEmployee {
   applicationId String? @unique
   phone String?
   annualLeaveDays Int @default(0)
+  onboardingDueDate DateTime? @db.Date
+  probationReviewDate DateTime? @db.Date
   tasks HrChecklist[]
   requests HrRequest[]
   attendance HrAttendance[]

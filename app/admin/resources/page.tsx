@@ -1,5 +1,7 @@
 "use client"
 
+import { useAdminPermissions } from "@/components/admin/permissions"
+
 import { useCallback, useEffect, useState } from "react"
 import { ExternalLink, Plus, Star, Trash2 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -43,6 +45,7 @@ const emptyForm = {
 }
 
 export default function AdminResourcesPage() {
+  const { canDelete } = useAdminPermissions()
   const { toast } = useToast()
   const [items, setItems] = useState<ResourceItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -201,9 +204,9 @@ export default function AdminResourcesPage() {
                         <Button size="sm" variant="outline" onClick={() => openEdit(i)}>
                           Edit
                         </Button>
-                        <Button size="sm" variant="outline" className="text-red-600" onClick={() => remove(i)}>
+                        {canDelete && <Button size="sm" variant="outline" className="text-red-600" onClick={() => remove(i)}>
                           <Trash2 className="h-3 w-3" />
-                        </Button>
+                        </Button>}
                       </div>
                     </td>
                   </tr>

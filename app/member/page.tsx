@@ -1,18 +1,21 @@
 "use client"
 
+import { showsWorkspace, type MemberWorkspaces } from "@/lib/member/workspaces"
+
 import { useEffect, useState } from "react"
 import { useSession } from "next-auth/react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, Calendar, CreditCard, Award, MessagesSquare, BookOpen, Briefcase, CheckCircle } from "lucide-react"
-import { getOpportunityLink, getTierBenefits } from "@/lib/member/tiers"
+import { getOpportunityLink, getTierBenefits, isMembershipActive } from "@/lib/member/tiers"
 import { Skeleton } from "@/components/skeleton-loader"
 import { ActivityTimeline } from "@/components/member/activity-timeline"
 import Link from "next/link"
 import { ChangePasswordModal } from "@/components/member/change-password-modal"
 
 interface DashboardResponse {
+  workspaces: MemberWorkspaces
   member: {
     membershipId: string
     membershipType: string
@@ -85,13 +88,16 @@ export default function MemberDashboard() {
   const opportunity = getOpportunityLink(member.membershipType)
   const daysUntilExpiry = Math.ceil((new Date(member.expiryDate).getTime() - Date.now()) / 86400000)
   const renewalDue = (member.status === "active" && daysUntilExpiry <= 30) || member.status === "expired"
+  const active = isMembershipActive(member)
   const formatDate = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" })
   const destinations = [
-    { href: "/member/chat", label: "Member chat", detail: "Join community conversations", icon: MessagesSquare },
-    { href: "/member/resources", label: "Resources", detail: "Find guides and member materials", icon: BookOpen },
+    { href: active ? "/member/chat" : "/member/membership", label: "Member chat", detail: active ? "Join community conversations" : "Requires an active membership", icon: MessagesSquare },
+    { href: active ? "/member/resources" : "/member/membership", label: "Resources", detail: active ? "Find guides and member materials" : "Requires an active membership", icon: BookOpen },
     { href: "/member/applications", label: "My applications", detail: "Track interviews and offers", icon: Briefcase },
     { href: "/member/internships", label: "My internships", detail: "Log work and check in with your mentor", icon: Calendar },
-  ]
+    { href: "/member/internships/mentor", label: "Mentor workspace", detail: "Manage assigned interns and review submissions", icon: Briefcase },
+    { href: "/member/hr", label: "Staff workspace", detail: "View attendance, leave, and staff documents", icon: Briefcase },
+  ].filter((destination) => showsWorkspace(destination.href, dashboardData.workspaces))
 
   return (
     <div className="space-y-6">
@@ -122,7 +128,7 @@ export default function MemberDashboard() {
         <h2 id="dashboard-workspace" className="px-4 pt-4 text-lg font-semibold sm:px-6">Your workspace</h2>
         <div className="grid gap-1 p-2 sm:grid-cols-2 sm:p-3">
           {destinations.map(({ href, label, detail, icon: Icon }) => (
-            <Link key={href} href={href} className="flex min-h-11 items-center gap-3 rounded-lg p-3 hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <Link key={label} href={href} className="flex min-h-11 items-center gap-3 rounded-lg p-3 hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
               <Icon aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" />
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold">{label}</span>

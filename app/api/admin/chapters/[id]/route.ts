@@ -51,7 +51,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
 // DELETE - remove a chapter
 export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
   try {
-    const { authError } = await requireAdminSessionOrKey(["editor", "admin"])
+    const { authError } = await requireAdminSessionOrKey(["admin"])
     if (authError) return authError
 
     const existing = await prisma.chapter.findUnique({ where: { id: params.id }, select: { id: true } })

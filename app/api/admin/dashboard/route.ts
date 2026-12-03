@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server"
-import { requireAdminAccess } from "@/lib/auth/admin"
+import { requireAdminSession } from "@/lib/auth/admin"
+import { canReadPeopleRecords } from "@/lib/auth/roles"
 import { prisma } from "@/lib/prisma"
 
 export const dynamic = "force-dynamic"
 
 export async function GET() {
   try {
-    const authError = await requireAdminAccess(["viewer", "editor", "admin"])
+    const { session, authError } = await requireAdminSession(["viewer", "editor", "admin"])
     if (authError) return authError
 
     // Get current date and start of month
@@ -56,7 +57,8 @@ export async function GET() {
     })
 
     // Recent members (last 4)
-    const recentMembers = await prisma.member.findMany({
+    const showPeople = canReadPeopleRecords(session?.user.role)
+    const recentMembers = showPeople ? await prisma.member.findMany({
       take: 4,
       orderBy: { createdAt: "desc" },
       select: {
@@ -64,7 +66,7 @@ export async function GET() {
         email: true,
         createdAt: true,
       },
-    })
+    }) : []
 
     // Upcoming events (next 4)
     const upcomingEventsList = await prisma.event.findMany({
@@ -82,7 +84,7 @@ export async function GET() {
     })
 
     // Recent donations (last 5)
-    const recentDonations = await prisma.donation.findMany({
+    const recentDonations = showPeople ? await prisma.donation.findMany({
       take: 5,
       where: { status: "completed" },
       orderBy: { createdAt: "desc" },
@@ -93,7 +95,7 @@ export async function GET() {
         createdAt: true,
         anonymous: true,
       },
-    })
+    }) : []
 
     return NextResponse.json({
       success: true,
@@ -109,6 +111,7 @@ export async function GET() {
           eventAttendance: eventAttendanceSum._sum.currentAttendees || 0,
         },
         recentMembers,
+        showPeople,
         upcomingEvents: upcomingEventsList,
         recentDonations,
       },

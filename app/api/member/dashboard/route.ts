@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/app/api/auth/[...nextauth]/route"
 import { prisma } from "@/lib/prisma"
+import { getMemberWorkspaces } from "@/lib/member/workspace-access"
 
 export const dynamic = "force-dynamic"
 const MEMBER_DASHBOARD_SELECT = {
@@ -51,7 +52,7 @@ export async function GET() {
       createdAt: { gte: member.joinDate },
     }
 
-    const [attendedCount, registeredCount, notifications, recentRegistrations] = await Promise.all([
+    const [attendedCount, registeredCount, notifications, recentRegistrations, workspaces] = await Promise.all([
       prisma.registration
         .count({
           where: {
@@ -102,6 +103,7 @@ export async function GET() {
           if (isMissingRelationError(error)) return []
           throw error
         }),
+      getMemberWorkspaces(member),
     ])
 
     const activityFromNotifications = notifications.map((item) => ({
@@ -139,6 +141,7 @@ export async function GET() {
       success: true,
       data: {
         member,
+        workspaces,
         stats: {
           eventsAttended: attendedCount,
           eventsRegistered: registeredCount,

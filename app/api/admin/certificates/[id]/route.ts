@@ -83,7 +83,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
 // DELETE - permanently remove a certificate
 export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
   try {
-    const { authError } = await requireAdminSessionOrKey(["editor", "admin"])
+    const { authError } = await requireAdminSessionOrKey(["admin"])
     if (authError) return authError
 
     const existing = await prisma.certificate.findUnique({ where: { id: params.id }, select: { id: true } })

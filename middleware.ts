@@ -2,7 +2,7 @@ import { getToken } from "next-auth/jwt"
 import type { NextRequest } from "next/server"
 import { NextResponse } from "next/server"
 
-const ADMIN_ROLES = new Set(["admin", "editor", "viewer"])
+import { adminHome, adminRole, canAccessAdminPath } from "@/lib/auth/roles"
 
 // Edge-runtime check of CONTENT_API_KEY (Web Crypto; compares SHA-256 digests without early exit).
 async function hasValidApiKey(req: NextRequest): Promise<boolean> {
@@ -34,11 +34,17 @@ function getRole(token: unknown): string {
 
 function isAdminToken(token: unknown): boolean {
   const userType = (token as any)?.userType
-  return userType === "admin" && ADMIN_ROLES.has(getRole(token))
+  return userType === "admin" && !!adminRole(getRole(token))
 }
 
 function redirectTo(path: string, req: NextRequest) {
   return NextResponse.redirect(new URL(path, req.url))
+}
+
+function withAdminPath(req: NextRequest) {
+  const headers = new Headers(req.headers)
+  headers.set("x-foss-admin-path", req.nextUrl.pathname)
+  return NextResponse.next({ request: { headers } })
 }
 
 export default async function middleware(req: NextRequest) {
@@ -54,23 +60,27 @@ export default async function middleware(req: NextRequest) {
 
   if (pathname.startsWith("/admin")) {
     if (!isAuthenticated) return redirectTo("/admin/login", req)
-    if (!isAdminToken(token)) return redirectTo("/member", req)
-    return NextResponse.next()
+    const role = adminRole(getRole(token))
+    if (userType !== "admin" || !role) return redirectTo("/member", req)
+    if (!canAccessAdminPath(role, pathname)) return redirectTo(adminHome(role), req)
+    return withAdminPath(req)
   }
 
   if (pathname.startsWith("/api/admin")) {
     // A valid CONTENT_API_KEY grants full admin API access. The key is verified here, so only
     // correct keys skip the session check (route handlers verify it again).
     if (!isAuthenticated && (await hasValidApiKey(req))) {
-      return NextResponse.next()
+      return withAdminPath(req)
     }
 
     if (!isAuthenticated || !isAdminToken(token)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
+    const role = adminRole(getRole(token))
+    if (!role || !canAccessAdminPath(role, pathname)) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     // Route handlers check the current database role.
-    return NextResponse.next()
+    return withAdminPath(req)
   }
 
   if (pathname.startsWith("/member")) {

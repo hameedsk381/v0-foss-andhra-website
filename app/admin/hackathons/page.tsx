@@ -1,5 +1,7 @@
 "use client"
 
+import { useAdminPermissions } from "@/components/admin/permissions"
+
 import { useCallback, useEffect, useState } from "react"
 import { ExternalLink, Plus, Trash2 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -72,6 +74,7 @@ const emptyHackathon = {
 }
 
 export default function AdminHackathonsPage() {
+  const { canDelete } = useAdminPermissions()
   const { toast } = useToast()
   const [hackathons, setHackathons] = useState<Hackathon[]>([])
   const [loading, setLoading] = useState(true)
@@ -326,9 +329,9 @@ export default function AdminHackathonsPage() {
                       <Button size="sm" variant="outline" onClick={() => openEdit(selected)}>
                         Edit
                       </Button>
-                      <Button size="sm" variant="outline" className="text-red-600" onClick={() => deleteHackathon(selected)}>
+                      {canDelete && <Button size="sm" variant="outline" className="text-red-600" onClick={() => deleteHackathon(selected)}>
                         <Trash2 className="h-3 w-3" />
-                      </Button>
+                      </Button>}
                     </div>
                   </div>
                   <div className="mt-2 flex items-center gap-2 text-sm">
@@ -379,9 +382,9 @@ export default function AdminHackathonsPage() {
                         </div>
                         <p className="mt-1 text-xs text-gray-600">{ps.description}</p>
                       </div>
-                      <Button size="sm" variant="outline" className="text-red-600" onClick={() => removeProblem(ps.id)}>
+                      {canDelete && <Button size="sm" variant="outline" className="text-red-600" onClick={() => removeProblem(ps.id)}>
                         <Trash2 className="h-3 w-3" />
-                      </Button>
+                      </Button>}
                     </div>
                   ))}
                   <div className="grid gap-2 rounded-lg border bg-muted/30 p-3 sm:grid-cols-2">
@@ -454,9 +457,9 @@ export default function AdminHackathonsPage() {
                               Reject
                             </Button>
                           )}
-                          <Button size="sm" variant="outline" className="text-red-600" onClick={() => deleteTeam(t.id)}>
+                          {canDelete && <Button size="sm" variant="outline" className="text-red-600" onClick={() => deleteTeam(t.id)}>
                             <Trash2 className="h-3 w-3" />
-                          </Button>
+                          </Button>}
                         </div>
                       </div>
                       <div className="flex flex-wrap items-end gap-2">

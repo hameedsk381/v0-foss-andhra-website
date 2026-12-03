@@ -54,7 +54,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
 // DELETE - remove a lesson (progress rows cascade)
 export async function DELETE(request: NextRequest, { params }: { params: { id: string; lessonId: string } }) {
   try {
-    const { authError } = await requireAdminSessionOrKey(["editor", "admin"])
+    const { authError } = await requireAdminSessionOrKey(["admin"])
     if (authError) return authError
 
     const lesson = await prisma.learningLesson.findUnique({

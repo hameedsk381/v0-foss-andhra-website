@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { canManageInternships } from "@/lib/auth/roles"
 import { requireAdminSession } from "@/lib/auth/admin"
 import { formatLongDate } from "@/lib/internship-offer"
 import { ACTIVITY_PAGE_SIZE, INTERNSHIP_STATUS_LABELS, INTERNSHIP_TASKS, internshipActivitySummary, internshipCheckInSummary, internshipStatus, internshipToday, internshipWeekStart } from "@/lib/internships"
@@ -21,10 +22,10 @@ export default async function AdminInternshipsPage({
 }: {
   searchParams: { q?: string; department?: string; status?: string; mentor?: string; report?: string; page?: string }
 }) {
-  const { session, authError } = await requireAdminSession(["admin", "editor", "viewer"])
+  const { session, authError } = await requireAdminSession(["admin", "editor", "viewer", "internship_manager"])
   if (authError) redirect(authError.status === 401 ? "/admin/login" : "/admin")
   const role = (session?.user as { role?: string } | undefined)?.role?.toLowerCase()
-  const canManage = role === "admin" || role === "editor"
+  const canManage = canManageInternships(role)
 
   const q = typeof searchParams.q === "string" ? searchParams.q.trim().slice(0, 100) : ""
   const department = typeof searchParams.department === "string" ? searchParams.department.trim().slice(0, 80) : ""
@@ -32,7 +33,6 @@ export default async function AdminInternshipsPage({
   const mentor = typeof searchParams.mentor === "string" ? searchParams.mentor.trim().slice(0, 100) : ""
   const today = internshipToday()
   const weekStart = internshipWeekStart(today)
-  const report = searchParams.report === "activity" || searchParams.report === "check-in" ? searchParams.report : ""
   const current: Prisma.InternshipWhereInput = {
     completedAt: null,
     cancelledAt: null,
@@ -46,6 +46,16 @@ export default async function AdminInternshipsPage({
     completed: { completedAt: { not: null } },
     recommended: { AND: [current, { recommendedAt: { not: null }, mentor: { status: "approved" } }] },
   }
+  const reportFilters: Record<string, { label: string; where: Prisma.InternshipWhereInput }> = {
+    activity: { label: "No activity this week", where: { activities: { none: { activityDate: { gte: weekStart } } } } },
+    "check-in": { label: "No check-in this week", where: { checkIns: { none: { weekStart } } } },
+    attendance: { label: "Attendance exceptions", where: { attendance: { some: { OR: [
+      { correction: "pending" }, { date: { gte: weekStart, lt: today }, clockIn: { not: null }, clockOut: null },
+    ] } } } },
+    blocked: { label: "Blocked tasks", where: { tasks: { some: { blocker: { not: null }, status: { not: "done" } } } } },
+    review: { label: "Waiting for mentor review", where: { OR: [{ tasks: { some: { status: "in_review" } } }, { checkIns: { some: { feedbackAt: null } } }] } },
+  }
+  const report = typeof searchParams.report === "string" && Object.hasOwn(reportFilters, searchParams.report) ? searchParams.report : ""
   const statusFilter = typeof status === "string" && Object.hasOwn(statusFilters, status) ? status : ""
   const search = { contains: q.replace(/[\\%_]/g, "\\$&"), mode: "insensitive" as const }
   const where: Prisma.InternshipWhereInput = {
@@ -54,12 +64,10 @@ export default async function AdminInternshipsPage({
       ...(department ? [{ department }] : []),
       ...(statusFilter ? [statusFilters[statusFilter]] : []),
       ...(mentor ? [{ mentorId: mentor === "unassigned" ? null : mentor }] : []),
-      ...(report ? [statusFilters.active, report === "activity"
-        ? { activities: { none: { activityDate: { gte: weekStart } } } }
-        : { checkIns: { none: { weekStart } } }] : []),
+      ...(report ? [statusFilters.active, reportFilters[report].where] : []),
     ],
   }
-  const [count, departments, mentors, openingDepartments] = await Promise.all([
+  const [count, departments, mentors, openingDepartments, cohort] = await Promise.all([
     prisma.internship.count({ where }),
     prisma.internship.findMany({
       where: { department: { not: null } }, distinct: ["department"], select: { department: true },
@@ -74,6 +82,9 @@ export default async function AdminInternshipsPage({
       where: { type: "internship", department: { not: null } },
       select: { department: true }, distinct: ["department"], orderBy: { department: "asc" },
     }) : [],
+    Promise.all(Object.entries(reportFilters).map(async ([key, filter]) => ({
+      key, label: filter.label, count: await prisma.internship.count({ where: { AND: [statusFilters.active, filter.where] } }),
+    }))),
   ])
   const transferDepartments = Array.from(new Map(openingDepartments.flatMap(({ department }) => {
     const value = department?.trim()
@@ -116,8 +127,13 @@ export default async function AdminInternshipsPage({
           <Button asChild variant="outline" className="mt-2 min-h-11"><Link href="/admin/internships/projects">Open project management</Link></Button>
           <p className="text-sm text-muted-foreground">Track onboarding, daily activity, and weekly reporting.</p>
         </div>
-        <Button asChild variant="outline"><Link href="/admin/careers">Manage offers in Careers</Link></Button>
+        {role !== "internship_manager" && <Button asChild variant="outline"><Link href="/admin/careers">Manage offers in Careers</Link></Button>}
       </header>
+      <section aria-label="Active cohort reporting" className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+        {cohort.map((item) => <Link key={item.key} href={`/admin/internships?report=${item.key}`} className="space-y-1 rounded-lg border bg-card p-3 text-sm hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <span className="block text-xl font-semibold text-primary">{item.count}</span><span className="block">{item.label}</span>
+        </Link>)}
+      </section>
       <Card>
         <CardContent className="p-4">
           <form method="get" className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -152,8 +168,7 @@ export default async function AdminInternshipsPage({
               <Label htmlFor="roster-report">Reporting this week</Label>
               <select id="roster-report" name="report" defaultValue={report} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
                 <option value="">All reporting statuses</option>
-                <option value="activity">Active interns with no daily activity</option>
-                <option value="check-in">Active interns with no weekly check-in</option>
+                {Object.entries(reportFilters).map(([value, filter]) => <option key={value} value={value}>{filter.label}</option>)}
               </select>
             </div>
             <div className="flex items-center gap-2">

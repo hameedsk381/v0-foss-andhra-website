@@ -13,12 +13,13 @@ const optionalId = id.or(z.literal(""))
 const title = z.string().trim().min(1).max(120)
 const note = z.string().trim().min(1).max(2000)
 const date = z.iso.date().transform((value) => new Date(value))
+const planningDate = date.or(z.literal("").transform(() => null)).optional()
 const phone = z.string().trim().regex(/^[0-9+(). -]{0,40}$/)
 const attendanceStatus = z.enum(["present", "remote", "absent"])
 const leaveDays = z.coerce.number().int().min(0).max(365)
 const adminSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("create"), email: z.email().transform((value) => value.toLowerCase()), name: title, department: title, title, startDate: date, annualLeaveDays: leaveDays, applicationId: optionalId }),
-  z.object({ action: z.literal("edit"), employeeId: id, department: title, title, managerId: optionalId, annualLeaveDays: leaveDays }),
+  z.object({ action: z.literal("edit"), employeeId: id, department: title, title, managerId: optionalId, annualLeaveDays: leaveDays, onboardingDueDate: planningDate, probationReviewDate: planningDate }),
   z.object({ action: z.literal("link"), employeeId: id }),
   z.object({ action: z.literal("task"), employeeId: id, title, phase: z.enum(["onboarding", "offboarding"]) }),
   z.object({ action: z.literal("complete"), employeeId: id, taskId: id }),
@@ -122,7 +123,13 @@ export async function saveHrAdmin(form: FormData) {
           if (!manager) throw new HrError("Manager not found.")
           managerId = manager.managerId
         }
-        await tx.hrEmployee.update({ where: { id: employee.id }, data: { title: data.title, department: data.department, managerId: data.managerId || null, annualLeaveDays: data.annualLeaveDays } })
+        for (const date of [data.onboardingDueDate, data.probationReviewDate]) {
+          check(!date || (date >= employee.startDate && (!employee.endDate || date <= employee.endDate)), "Choose planning dates within employment.")
+        }
+        await tx.hrEmployee.update({ where: { id: employee.id }, data: {
+          title: data.title, department: data.department, managerId: data.managerId || null, annualLeaveDays: data.annualLeaveDays,
+          onboardingDueDate: data.onboardingDueDate, probationReviewDate: data.probationReviewDate,
+        } })
       }
       if (data.action === "task") await tx.hrChecklist.create({ data: { employeeId: employee.id, title: data.title, phase: data.phase } })
       if (data.action === "complete") {
@@ -137,6 +144,9 @@ export async function saveHrAdmin(form: FormData) {
       if (data.action === "review") {
         check(data.date >= employee.startDate && data.date <= today && (!employee.endDate || data.date <= employee.endDate), "Choose a review date within employment on or before today.")
         await tx.hrReview.create({ data: { employeeId: employee.id, date: data.date, outcome: data.outcome, notes: data.notes } })
+        if (employee.probationReviewDate && data.date >= employee.probationReviewDate) {
+          await tx.hrEmployee.update({ where: { id: employee.id }, data: { probationReviewDate: null } })
+        }
       }
       if (data.action === "offboard") {
         check(!employee.endDate && data.endDate >= employee.startDate, "Choose a valid end date for an employee who has not already been offboarded.")

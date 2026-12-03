@@ -8,6 +8,7 @@ import { formatDistanceToNow } from "date-fns"
 import { Skeleton } from "@/components/skeleton-loader"
 
 interface DashboardData {
+  showPeople: boolean
   stats: {
     totalMembers: number
     activeMembers: number
@@ -148,7 +149,7 @@ export default function AdminDashboard() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <Card className="rounded-xl border-slate-200 shadow-sm dark:border-slate-800">
+        {data.showPeople && <Card className="rounded-xl border-slate-200 shadow-sm dark:border-slate-800">
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>Recent Members</CardTitle>
             <Link href="/admin/members" className="text-sm text-primary hover:underline">
@@ -174,7 +175,7 @@ export default function AdminDashboard() {
               )}
             </div>
           </CardContent>
-        </Card>
+        </Card>}
 
         <Card className="rounded-xl border-slate-200 shadow-sm dark:border-slate-800">
           <CardHeader className="flex flex-row items-center justify-between">
@@ -203,7 +204,7 @@ export default function AdminDashboard() {
         </Card>
       </div>
 
-      <Card className="rounded-xl border-slate-200 shadow-sm dark:border-slate-800">
+      {data.showPeople && <Card className="rounded-xl border-slate-200 shadow-sm dark:border-slate-800">
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Recent Donations</CardTitle>
           <Link href="/admin/donations" className="text-sm text-primary hover:underline">
@@ -232,7 +233,7 @@ export default function AdminDashboard() {
             )}
           </div>
         </CardContent>
-      </Card>
+      </Card>}
     </div>
   )
 }

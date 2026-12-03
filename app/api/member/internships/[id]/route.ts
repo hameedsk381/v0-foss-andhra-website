@@ -7,16 +7,19 @@ import { notifyInternshipPerson } from "@/lib/internship-notify"
 import { getCurrentMember } from "@/lib/member/session"
 import { prisma } from "@/lib/prisma"
 
-const schema = z.discriminatedUnion("action", [
-  z.object({
-    action: z.literal("activity"),
+const activityRow = z.object({
     date: z.iso.date(),
     minutes: z.number().int().min(1).max(1440),
     workDone: z.string().trim().min(1).max(2000),
     outcome: z.string().trim().min(1).max(2000),
     taskId: z.string().max(100).optional(),
     evidenceUrl: z.url({ protocol: /^https?$/ }).max(500).or(z.literal("")).optional(),
-  }),
+})
+
+const schema = z.discriminatedUnion("action", [
+  activityRow.extend({ action: z.literal("activity") }),
+  z.object({ action: z.literal("activity_week"), rows: z.array(activityRow).min(1).max(7) })
+    .refine(({ rows }) => new Set(rows.map(({ date }) => date)).size === rows.length, { message: "Each date must appear once." }),
   z.object({
     action: z.literal("check-in"),
     weekStart: z.iso.date(),
@@ -33,7 +36,10 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     const member = await getCurrentMember()
     if (!member) return NextResponse.json({ error: "Sign in to continue" }, { status: 401 })
     const parsed = schema.safeParse(await request.json().catch(() => null))
-    if (!parsed.success) return NextResponse.json({ error: "Check the required fields, date, time, and any evidence link." }, { status: 400 })
+    if (!parsed.success) return NextResponse.json({
+      error: "Check the required fields, date, time, and any evidence link.",
+      fields: Object.fromEntries(parsed.error.issues.map((issue) => [issue.path.join("."), issue.message])),
+    }, { status: 400 })
     const data = parsed.data
     const email = member.email.trim().toLowerCase()
     const today = internshipToday()
@@ -43,7 +49,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
       const record = await tx.internship.findFirst({
         where: {
           id: params.id,
-          ...(data.action === "check-in" || data.action === "activity" ? { email } : {
+          ...(data.action === "check-in" || data.action === "activity" || data.action === "activity_week" ? { email } : {
             NOT: { email },
             mentor: { email: { equals: email, mode: "insensitive" }, status: "approved" },
           }),
@@ -55,29 +61,32 @@ export async function PATCH(request: Request, { params }: { params: { id: string
         return { status: 409, error: "This internship is closed to updates" }
       }
 
-      if (data.action === "activity") {
-        const activityDate = new Date(`${data.date}T00:00:00.000Z`)
+      if (data.action === "activity" || data.action === "activity_week") {
+        const rows = data.action === "activity" ? [data] : data.rows
         const window = internshipActivityWindow(record, today)
-        if (!window || activityDate < window.firstDate || activityDate > window.lastDate) {
+        const dates = rows.map((row) => new Date(row.date))
+        if (!window || dates.some((date) => date < window.firstDate || date > window.lastDate)) {
           return { status: 409, error: "Choose a date in the current week that falls within your internship." }
         }
-        if (data.taskId && !await tx.internshipTask.findFirst({ where: { id: data.taskId, internshipId: record.id }, select: { id: true } })) {
-          return { status: 400, error: "Choose a task from this internship." }
+        for (const [index, row] of rows.entries()) {
+          if (row.taskId && !await tx.internshipTask.findFirst({ where: { id: row.taskId, internshipId: record.id }, select: { id: true } })) {
+            return { status: 400, error: "Choose a task from this internship.", fields: { [`rows.${index}.taskId`]: "Choose a task from this internship." } }
+          }
         }
-        const fields = {
-          workDone: data.workDone, outcome: data.outcome,
-          minutes: data.minutes, evidenceUrl: data.evidenceUrl || null,
-          ...(data.taskId !== undefined ? { taskId: data.taskId || null } : {}),
-        }
-        const where = { internshipId_activityDate: { internshipId: record.id, activityDate } }
         const mentorEmail = record.mentor?.status === "approved" ? record.mentor.email : null
-        const existing = mentorEmail ? await tx.internshipActivity.findUnique({ where, select: { id: true } }) : null
-        await tx.internshipActivity.upsert({
-          where,
-          create: { internshipId: record.id, activityDate, ...fields },
-          update: fields,
-        })
-        return { mentorEmail: existing ? null : mentorEmail }
+        let added = false
+        for (const [index, row] of rows.entries()) {
+          const activityDate = dates[index]
+          const fields = {
+            workDone: row.workDone, outcome: row.outcome,
+            minutes: row.minutes, evidenceUrl: row.evidenceUrl || null,
+            ...(row.taskId !== undefined ? { taskId: row.taskId || null } : {}),
+          }
+          const where = { internshipId_activityDate: { internshipId: record.id, activityDate } }
+          if (mentorEmail && !await tx.internshipActivity.findUnique({ where, select: { id: true } })) added = true
+          await tx.internshipActivity.upsert({ where, create: { internshipId: record.id, activityDate, ...fields }, update: fields })
+        }
+        return { mentorEmail: added ? mentorEmail : null }
       }
 
       if (data.action === "check-in") {
@@ -106,9 +115,9 @@ export async function PATCH(request: Request, { params }: { params: { id: string
       })
       return { internEmail: data.recommended && !record.recommendedAt ? record.email : null }
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
-    if (result.error) return NextResponse.json({ error: result.error }, { status: result.status })
+    if (result.error) return NextResponse.json({ error: result.error, fields: result.fields }, { status: result.status })
     if (result.mentorEmail) {
-      const daily = data.action === "activity"
+      const daily = data.action === "activity" || data.action === "activity_week"
       await notifyInternshipPerson(result.mentorEmail, {
         type: daily ? "internship_activity" : "internship_check_in",
         title: daily ? "New internship activity report" : "New weekly internship check-in",

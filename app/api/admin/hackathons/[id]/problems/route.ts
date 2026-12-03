@@ -74,7 +74,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
 // DELETE - remove a problem statement (?problemId=)
 export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
   try {
-    const { authError } = await requireAdminSessionOrKey(["editor", "admin"])
+    const { authError } = await requireAdminSessionOrKey(["admin"])
     if (authError) return authError
 
     const problemId = request.nextUrl.searchParams.get("problemId")

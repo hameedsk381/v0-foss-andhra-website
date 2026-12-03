@@ -1,7 +1,5 @@
-import { hasValidApiKey } from "@/lib/auth/admin"
+import { requireAdminAccess } from "@/lib/auth/admin"
 import { NextRequest, NextResponse } from "next/server"
-import { getServerSession } from "next-auth"
-import { authOptions } from "@/app/api/auth/[...nextauth]/route"
 import { prisma } from "@/lib/prisma"
 import webpush from "web-push"
 
@@ -19,10 +17,8 @@ if (vapidPublicKey && vapidPrivateKey) {
 // POST - Send push notification
 export async function POST(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions)
-    if (!hasValidApiKey() && (!session || (session.user as any).userType !== "admin")) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
+    const authError = await requireAdminAccess(["admin"])
+    if (authError) return authError
 
     const body = await request.json()
     const { title, message, url, icon, badge, userId, type } = body

@@ -5,14 +5,11 @@ import { prisma } from "@/lib/prisma"
 import { isValidContentApiKey, readPresentedKey } from "@/lib/auth/api-key"
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/app/api/auth/[...nextauth]/route"
-
-export type AdminRole = "admin" | "editor" | "viewer"
-
-const ADMIN_ROLES = new Set<AdminRole>(["admin", "editor", "viewer"])
+import { adminRole, canAccessAdminPath, type AdminRole } from "@/lib/auth/roles"
+export type { AdminRole } from "@/lib/auth/roles"
 
 function getSessionRole(session: Session): AdminRole | null {
-  const role = String((session.user as any)?.role || "").toLowerCase()
-  return ADMIN_ROLES.has(role as AdminRole) ? (role as AdminRole) : null
+  return adminRole(session.user.role)
 }
 
 function isAdminUser(session: Session): boolean {
@@ -25,7 +22,7 @@ export async function refreshAdminSession(session: Session | null): Promise<Sess
     where: { id: session.user.id },
     select: { id: true, name: true, email: true, role: true },
   })
-  if (!admin || !ADMIN_ROLES.has(admin.role.toLowerCase() as AdminRole)) return null
+  if (!admin || !adminRole(admin.role)) return null
   return {
     ...session,
     user: { ...session.user, ...admin, role: admin.role.toLowerCase(), userType: "admin" },
@@ -59,7 +56,8 @@ export function hasValidApiKey(): boolean {
  * (role "admin"); an invalid key is rejected outright; otherwise the login session is used.
  */
 export async function requireAdminSession(allowedRoles: AdminRole[]) {
-  const presented = readPresentedKey(headers())
+  const requestHeaders = headers()
+  const presented = readPresentedKey(requestHeaders)
 
   if (presented) {
     if (!isValidContentApiKey(presented)) {
@@ -82,12 +80,15 @@ export async function requireAdminSession(allowedRoles: AdminRole[]) {
       user: { id: admin.id, email: admin.email, name: `${admin.name} (API key)`, role: "admin", userType: "admin" },
       expires: new Date(Date.now() + 60_000).toISOString(),
     } as unknown as Session
-    return { session, authError: null }
+    return { session, authError: ensureAdminAccess(session, allowedRoles) }
   }
 
   const tokenSession = await getServerSession(authOptions)
   const session = tokenSession && isAdminUser(tokenSession) ? await refreshAdminSession(tokenSession) : tokenSession
-  const authError = ensureAdminAccess(session, allowedRoles)
+  const role = session ? getSessionRole(session) : null
+  const path = requestHeaders.get("x-foss-admin-path")
+  const authError = ensureAdminAccess(session, allowedRoles) ??
+    (role && path && !canAccessAdminPath(role, path) ? NextResponse.json({ error: "Forbidden" }, { status: 403 }) : null)
   return { session, authError }
 }
 

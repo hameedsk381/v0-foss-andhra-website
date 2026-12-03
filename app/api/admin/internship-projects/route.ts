@@ -19,7 +19,7 @@ const schema = z.discriminatedUnion("action", [
 ])
 
 export async function POST(request: Request) {
-  const { authError } = await requireAdminSession(["admin", "editor"])
+  const { authError } = await requireAdminSession(["admin", "internship_manager"])
   if (authError) return authError
   const parsed = schema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: "Check the project fields and try again." }, { status: 400 })

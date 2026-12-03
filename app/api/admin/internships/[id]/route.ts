@@ -17,7 +17,7 @@ const patch = z.discriminatedUnion("action", [
 ])
 
 export async function PATCH(request: Request, { params }: { params: { id: string } }) {
-  const { session, authError } = await requireAdminSession(["admin", "editor"])
+  const { session, authError } = await requireAdminSession(["admin", "internship_manager"])
   if (authError) return authError
   const user = session?.user as { id?: string; role?: string } | undefined
   const adminId = user?.id

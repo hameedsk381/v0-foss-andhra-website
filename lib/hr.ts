@@ -1,10 +1,11 @@
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/app/api/auth/[...nextauth]/route"
 import { refreshAdminSession } from "@/lib/auth/admin"
+import { canManageHr } from "@/lib/auth/roles"
 
 export async function getHrAdmin() {
   const session = await refreshAdminSession(await getServerSession(authOptions))
-  return session?.user.role === "admin" ? session.user : null
+  return session && canManageHr(session.user.role) ? session.user : null
 }
 
 export function workdays(start: Date, end: Date, holidays: Set<string>) {

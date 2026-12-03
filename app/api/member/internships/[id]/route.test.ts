@@ -87,6 +87,18 @@ describe("internship check-ins", () => {
     expect(mocks.activity).not.toHaveBeenCalled()
   })
 
+  it("validates the entire weekly grid before saving any days", async () => {
+    const second = { ...activity, date: "2026-12-01" }
+    const invalid = await patch({ action: "activity_week", rows: [activity, { ...second, minutes: 0 }] })
+    expect(invalid.status).toBe(400)
+    expect((await invalid.json()).fields).toHaveProperty(["rows.1.minutes"])
+    expect((await patch({ action: "activity_week", rows: [activity, activity] })).status).toBe(400)
+    expect((await patch({ action: "activity_week", rows: [activity, { ...second, date: "2026-12-02" }] })).status).toBe(409)
+    expect(mocks.activity).not.toHaveBeenCalled()
+    expect((await patch({ action: "activity_week", rows: [activity, second] })).status).toBe(200)
+    expect(mocks.activity).toHaveBeenCalledTimes(2)
+  })
+
   it("requires sign-in and scopes older entries to the intern or assigned approved mentor", async () => {
     const history = () => getActivityHistory(new Request("http://localhost/activity?before=2026-11-30"), { params: { id: record.id } })
     mocks.member.mockResolvedValueOnce(null)

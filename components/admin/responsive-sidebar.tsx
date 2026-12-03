@@ -1,5 +1,7 @@
 "use client"
 
+import { canAccessAdminPath } from "@/lib/auth/roles"
+
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -103,7 +105,10 @@ export function ResponsiveSidebar() {
   const [isCollapsed, setIsCollapsed] = useState(false)
   const pathname = usePathname()
   const { data: session } = useSession()
-  const { canDelete } = useAdminPermissions()
+  const { role } = useAdminPermissions()
+  const visibleSections = navSections.map((section) => ({
+    ...section, items: section.items.filter((item) => canAccessAdminPath(role, item.href)),
+  })).filter((section) => section.items.length > 0)
 
   // Close mobile menu on route change
   useEffect(() => {
@@ -185,7 +190,7 @@ export function ResponsiveSidebar() {
 
         {/* Navigation */}
         <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-4">
-          {navSections.map((section) => (
+          {visibleSections.map((section) => (
             <div key={section.label}>
               {!isCollapsed ? (
                 <p className="px-3 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-[0.16em] text-blue-200/60">
@@ -195,7 +200,7 @@ export function ResponsiveSidebar() {
                 <div className="mx-2 mb-1.5 border-t border-white/10" aria-hidden="true" />
               )}
               <div className="space-y-0.5">
-                {section.items.filter((item) => canDelete || !["/admin/settings", "/admin/hr"].includes(item.href)).map((item) => {
+                {section.items.map((item) => {
                   const Icon = item.icon
                   const isActive = pathname === item.href ||
                     (item.href !== "/admin" && pathname.startsWith(item.href))

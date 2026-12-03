@@ -13,10 +13,15 @@ const attendance = [{ value: "present", label: "Present" }, { value: "remote", l
 const phases = [{ value: "onboarding", label: "Onboarding" }, { value: "offboarding", label: "Offboarding" }]
 
 export default async function HrAdminPage({ searchParams }: { searchParams: { employee?: string } }) {
-  if (!await getHrAdmin()) redirect("/admin")
+  const actor = await getHrAdmin()
+  if (!actor) redirect("/admin")
   const today = internshipToday()
+  const horizon = new Date(today.getTime() + 30 * 86400000)
   const [staff, pending, holidays, candidates] = await Promise.all([
-    prisma.hrEmployee.findMany({ orderBy: [{ name: "asc" }, { id: "asc" }], select: { id: true, name: true, department: true, endDate: true } }),
+    prisma.hrEmployee.findMany({ orderBy: [{ name: "asc" }, { id: "asc" }], select: {
+      id: true, name: true, department: true, endDate: true, onboardingDueDate: true, probationReviewDate: true,
+      _count: { select: { tasks: { where: { phase: "onboarding", done: false } } } },
+    } }),
     prisma.hrRequest.findMany({ where: { status: "pending" }, orderBy: { createdAt: "asc" }, include: { employee: { select: { name: true } } } }),
     prisma.hrHoliday.findMany({ where: { date: { gte: new Date(Date.UTC(today.getUTCFullYear(), 0, 1)) } }, orderBy: { date: "asc" } }),
     prisma.careerApplication.findMany({ where: { status: { in: ["accepted", "hired"] } }, orderBy: { createdAt: "desc" },
@@ -34,13 +39,31 @@ export default async function HrAdminPage({ searchParams }: { searchParams: { em
     },
   }) : null
   const values = { employeeId: employee?.id ?? "" }
+  const currentStaff = staff.filter((person) => !person.endDate || person.endDate >= today)
+  const overdueOnboarding = currentStaff.filter((person) => person.onboardingDueDate && person.onboardingDueDate < today && person._count.tasks > 0)
+  const probationQueue = currentStaff.filter((person) => person.probationReviewDate && person.probationReviewDate <= horizon &&
+    (!person.endDate || person.probationReviewDate <= person.endDate))
 
   return <div className="mx-auto max-w-6xl space-y-6">
     <header className="space-y-2">
       <h1 className="text-3xl font-semibold tracking-tight">Human resources</h1>
       <p className="text-sm text-muted-foreground">Manage staff records, requests, and employment milestones.</p>
-      <Link href="/admin/careers" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline">Open recruitment</Link>
+      {actor.role === "admin" && <Link href="/admin/careers" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline">Open recruitment</Link>}
     </header>
+    <HrSection title="Staff work queue">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div><h3 className="font-medium">Overdue onboarding</h3>
+          {overdueOnboarding.length ? <ul className="divide-y">{overdueOnboarding.map((person) => <li key={person.id}>
+            <Link className="flex min-h-11 items-center py-2 text-sm text-primary underline" href={`/admin/hr?employee=${person.id}#staff-record`}>{person.name} · {person._count.tasks} open</Link>
+          </li>)}</ul> : <p className="text-sm text-muted-foreground">No overdue onboarding.</p>}
+        </div>
+        <div><h3 className="font-medium">Probation reviews due in the next 30 days or overdue</h3>
+          {probationQueue.length ? <ul className="divide-y">{probationQueue.map((person) => <li key={person.id}>
+            <Link className="flex min-h-11 items-center py-2 text-sm text-primary underline" href={`/admin/hr?employee=${person.id}#staff-record`}>{person.name} · {person.probationReviewDate && hrDate(person.probationReviewDate)}</Link>
+          </li>)}</ul> : <p className="text-sm text-muted-foreground">No scheduled reviews due.</p>}
+        </div>
+      </div>
+    </HrSection>
     <div className="grid gap-4 lg:grid-cols-2">
       <HrSection title="Staff directory">
         <p className="text-sm text-muted-foreground">{staff.filter((person) => !person.endDate || person.endDate >= today).length} current or upcoming staff · {pending.length} pending requests</p>
@@ -103,6 +126,8 @@ export default async function HrAdminPage({ searchParams }: { searchParams: { em
             <HrField label="Job title" name="title" value={employee.title} />
             <HrSelect label="Reporting manager" name="managerId" value={employee.managerId ?? ""} choices={[{ value: "", label: "No reporting manager" }, ...staff.filter((person) => person.id !== employee.id).map((person) => ({ value: person.id, label: person.name }))]} />
             <HrField label="Annual leave allowance in days" name="annualLeaveDays" type="number" value={employee.annualLeaveDays} />
+            <HrField label="Onboarding due date" name="onboardingDueDate" type="date" required={false} value={employee.onboardingDueDate ? hrDate(employee.onboardingDueDate) : ""} />
+            <HrField label="Probation review date" name="probationReviewDate" type="date" required={false} value={employee.probationReviewDate ? hrDate(employee.probationReviewDate) : ""} />
           </HrForm>
         </HrSection>
         <HrSection title="Onboarding and offboarding">

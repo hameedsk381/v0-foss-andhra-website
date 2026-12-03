@@ -6,11 +6,13 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { formatLongDate } from "@/lib/internship-offer"
 import { ACTIVITY_PAGE_SIZE, INTERNSHIP_STATUS_LABELS, internshipActivitySummary, internshipActivityWindow, internshipCheckInSummary, internshipStatus, internshipToday, internshipWeekStart } from "@/lib/internships"
+import { memberRecordEmail } from "@/lib/member/workspace-access"
 import { getCurrentMember } from "@/lib/member/session"
 import { prisma } from "@/lib/prisma"
 import { InternshipChecklist } from "./checklist"
 import { InternshipCheckIns } from "./check-ins"
 import { InternshipActivityLog } from "./activity-log"
+import { WeeklyActivity } from "./weekly-activity"
 import { InternshipAttendance } from "./attendance"
 import { InstallWorkspace } from "./install-workspace"
 import { PushSubscription } from "@/components/push-subscription"
@@ -23,7 +25,7 @@ export default async function MemberInternshipsPage() {
   const member = await getCurrentMember()
   if (!member) redirect("/login?callbackUrl=/member/internships")
 
-  const email = member.email.trim().toLowerCase()
+  const email = memberRecordEmail(member.email)
   const [records, mentorProfile, updates] = await Promise.all([
     prisma.internship.findMany({
       where: { email },
@@ -39,13 +41,14 @@ export default async function MemberInternshipsPage() {
         projects: { include: { project: { include: { milestones: { orderBy: { dueDate: "asc" } } } } } },
       },
     }),
-    prisma.mentorProfile.findFirst({ where: { email: { equals: email, mode: "insensitive" }, status: "approved" }, select: { id: true } }),
+    prisma.mentorProfile.findFirst({ where: { email, status: "approved" }, select: { id: true } }),
     prisma.notification.findMany({
-      where: { userId: member.id, type: { startsWith: "internship_" } },
+      where: { userId: member.id, type: { startsWith: "internship_" }, OR: [{ link: null }, { NOT: { link: { startsWith: "/member/internships/mentor" } } }] },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 4,
       select: { id: true, title: true, link: true, read: true, createdAt: true },
     }),
   ])
+  if (records.length === 0) redirect(mentorProfile ? "/member/internships/mentor" : "/member")
   const today = internshipToday()
   const projects = [...new Map(records.flatMap((record) => record.projects.map(({ project }) => [project.id, project] as const))).values()]
   const weekStart = internshipWeekStart(today)
@@ -77,7 +80,7 @@ export default async function MemberInternshipsPage() {
           <h1 className="text-balance text-3xl font-semibold tracking-tight">My internships</h1>
           <p className="text-sm text-muted-foreground">Track your work and stay in touch with your mentor.</p>
         </div>
-        {(mentorProfile || records.length > 0) && <InstallWorkspace />}
+        <InstallWorkspace />
       </header>
 
       {nextAction && (
@@ -104,7 +107,7 @@ export default async function MemberInternshipsPage() {
               </a>
               <a href={`#activity-${placement.id}`} className="flex min-h-11 items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                 <CalendarDays aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />
-                <span><span className="block font-semibold">Daily activity</span><span className="text-muted-foreground">{placement.endDate && placement.endDate < today ? "Final week" : loggedToday ? "Logged today" : "Today’s entry is missing"}</span></span>
+                <span><span className="block font-semibold">Weekly activity</span><span className="text-muted-foreground">{placement.endDate && placement.endDate < today ? "Final week" : loggedToday ? "Logged today" : "Today’s entry is missing"}</span></span>
               </a>
               <a href={`#reports-${placement.id}`} className="flex min-h-11 items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                 <ClipboardList aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />
@@ -115,15 +118,6 @@ export default async function MemberInternshipsPage() {
         </section>
       )}
       <InternshipProjectBoard projects={projects} tasks={records.flatMap((record) => record.tasks)} today={today} />
-      {records.length === 0 && (
-        <Card>
-          <CardContent className="space-y-3 p-6">
-            <h2 className="font-semibold">No accepted internships yet</h2>
-            <p className="text-sm text-muted-foreground">Accepted offers appear here when your member account uses the email address you applied with.</p>
-            <Button asChild variant="outline"><Link href="/member/applications">View my applications</Link></Button>
-          </CardContent>
-        </Card>
-      )}
       {records.map((record) => {
         const status = internshipStatus(record, today)
         const activityWindow = internshipActivityWindow(record, today)
@@ -189,12 +183,18 @@ export default async function MemberInternshipsPage() {
                 </details>
               )}
               {(activityWindow || record.activities.length > 0) && (
-                <div id={`activity-${record.id}`} tabIndex={-1} className="scroll-mt-20 border-t pt-5"><InternshipActivityLog id={record.id} weekStart={weekStart.toISOString().slice(0, 10)}
-                  entries={record.activities.map(internshipActivitySummary)} startExpanded tasks={record.tasks}
-                  editable={activityWindow ? {
-                    first: activityWindow.firstDate.toISOString().slice(0, 10),
-                    last: activityWindow.lastDate.toISOString().slice(0, 10),
-                  } : undefined} /></div>
+                <div id={`activity-${record.id}`} tabIndex={-1} className="scroll-mt-20 space-y-4 border-t pt-5">
+                  <WeeklyActivity key={weekStart.toISOString()} id={record.id} weekStart={weekStart.toISOString().slice(0, 10)}
+                    today={today.toISOString().slice(0, 10)} entries={record.activities.map(internshipActivitySummary)}
+                    attendance={record.attendance} tasks={record.tasks} attendanceLink editable={activityWindow ? {
+                      first: activityWindow.firstDate.toISOString().slice(0, 10),
+                      last: activityWindow.lastDate.toISOString().slice(0, 10),
+                    } : undefined} />
+                  {record.activities.length > 0 && <details className="rounded-lg border px-3">
+                    <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">Earlier activity</summary>
+                    <InternshipActivityLog id={record.id} weekStart={weekStart.toISOString().slice(0, 10)} entries={record.activities.map(internshipActivitySummary)} />
+                  </details>}
+                </div>
               )}
               {(canSubmit || !!record.checkIns.length) && (
                 <div id={`reports-${record.id}`} tabIndex={-1} className="scroll-mt-20 border-t pt-5"><InternshipCheckIns id={record.id} entries={record.checkIns.map(internshipCheckInSummary)}
@@ -220,26 +220,23 @@ export default async function MemberInternshipsPage() {
           </Card>
         )
       })}
-      {(records.length > 0 || mentorProfile || updates.length > 0) && (
-        <section aria-labelledby="internship-updates" className="space-y-3 rounded-xl border bg-card p-4 sm:p-6">
-          <h2 id="internship-updates" className="text-lg font-semibold">Internship updates</h2>
-          {updates.length > 0 && <ul className="divide-y">
-            {updates.map((update) => (
-              <li key={update.id}>
-                <Link className="flex min-h-11 items-center gap-3 py-2 text-sm text-primary hover:underline" href={update.link?.startsWith("/member/") ? update.link : "/member/notifications"}>
-                  <span className={update.read ? "" : "font-semibold"}>{update.title}</span>
-                  <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
-                </Link>
-              </li>
-            ))}
-          </ul>}
-          <div className="flex flex-wrap items-center gap-3">
-            <Button asChild variant="outline" className="min-h-11"><Link href="/member/notifications">All notifications</Link></Button>
-            <PushSubscription />
-            {mentorProfile && <Button asChild variant="outline" className="min-h-11"><Link href="/member/internships/mentor">Open mentor workspace</Link></Button>}
-          </div>
-        </section>
-      )}
+      <section aria-labelledby="internship-updates" className="space-y-3 rounded-xl border bg-card p-4 sm:p-6">
+        <h2 id="internship-updates" className="text-lg font-semibold">Internship updates</h2>
+        {updates.length > 0 && <ul className="divide-y">
+          {updates.map((update) => (
+            <li key={update.id}>
+              <Link className="flex min-h-11 items-center gap-3 py-2 text-sm text-primary hover:underline" href={update.link?.startsWith("/member/") ? update.link : "/member/notifications"}>
+                <span className={update.read ? "" : "font-semibold"}>{update.title}</span>
+                <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+              </Link>
+            </li>
+          ))}
+        </ul>}
+        <div className="flex flex-wrap items-center gap-3">
+          <Button asChild variant="outline" className="min-h-11"><Link href="/member/notifications">All notifications</Link></Button>
+          <PushSubscription />
+        </div>
+      </section>
     </div>
   )
 }

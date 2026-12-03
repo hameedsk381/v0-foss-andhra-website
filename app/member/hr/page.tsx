@@ -30,9 +30,15 @@ export default async function StaffWorkspace() {
   const used = employee.requests.filter((request) => request.kind === "leave" && request.status === "approved" && request.startDate.getUTCFullYear() === year)
     .reduce((sum, request) => sum + workdays(request.startDate, request.endDate, holidayDates), 0)
   const canRequestLeave = !employee.endDate || employee.endDate >= today
+  const pending = employee.requests.filter((request) => request.status === "pending")
 
   return <div className="mx-auto max-w-5xl space-y-6">
     <MemberPageHeading title="Staff workspace" description={`${employee.title} · ${employee.department}`} />
+    <section aria-label="Staff at a glance" className="grid gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm sm:grid-cols-3">
+      <a className="min-h-11 rounded-sm underline" href="#staff-leave"><strong>{Math.max(0, employee.annualLeaveDays - used)}</strong> leave days available</a>
+      <a className="min-h-11 rounded-sm underline" href="#staff-requests"><strong>{pending.filter((request) => request.kind === "leave").length}</strong> leave requests pending</a>
+      <a className="min-h-11 rounded-sm underline" href="#staff-requests"><strong>{pending.filter((request) => request.kind === "attendance_correction").length}</strong> attendance corrections pending</a>
+    </section>
     <div className="grid gap-4 lg:grid-cols-2">
       <HrSection title="Employment and contact">
         <dl className="space-y-2 text-sm">
@@ -54,7 +60,7 @@ export default async function StaffWorkspace() {
           </div>
         })}
       </HrSection>
-      <HrSection title="Leave">
+      <HrSection title="Leave" id="staff-leave">
         <p className="text-sm"><strong>{Math.max(0, employee.annualLeaveDays - used)}</strong> of {employee.annualLeaveDays} days available in {year}</p>
         <p className="text-sm text-muted-foreground">The balance includes approved leave. Weekends and listed holidays are excluded.</p>
         {canRequestLeave && <HrForm action="request" label="Request leave" values={{ kind: "leave" }} member>
@@ -87,7 +93,7 @@ export default async function StaffWorkspace() {
         </li>)}</ul>
       </HrSection>
     </div>
-    <HrSection title="Request history">
+    <HrSection title="Request history" id="staff-requests">
       {!employee.requests.length && <p className="text-sm text-muted-foreground">You haven’t submitted any requests.</p>}
       <ul className="divide-y text-sm">{employee.requests.map((request) => <li key={request.id} className="space-y-2 py-3">
         <p className="font-semibold capitalize">{hrLabel(request.kind)} · {request.status}</p>

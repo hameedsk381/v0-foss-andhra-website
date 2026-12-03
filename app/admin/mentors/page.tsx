@@ -1,5 +1,7 @@
 "use client"
 
+import { useAdminPermissions } from "@/components/admin/permissions"
+
 import { useCallback, useEffect, useState } from "react"
 import { Check, Trash2, X } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -39,6 +41,7 @@ interface MentorRequest {
 const REQUEST_STATUSES = ["pending", "accepted", "declined", "completed", "cancelled"]
 
 export default function AdminMentorsPage() {
+  const { canDelete } = useAdminPermissions()
   const { toast } = useToast()
   const [mentors, setMentors] = useState<Mentor[]>([])
   const [requests, setRequests] = useState<MentorRequest[]>([])
@@ -207,9 +210,9 @@ export default function AdminMentorsPage() {
                         <X className="h-3 w-3" />
                       </Button>
                     )}
-                    <Button size="sm" variant="outline" className="text-red-600" onClick={() => deleteMentor(m)}>
+                    {canDelete && <Button size="sm" variant="outline" className="text-red-600" onClick={() => deleteMentor(m)}>
                       <Trash2 className="h-3 w-3" />
-                    </Button>
+                    </Button>}
                   </div>
                 </div>
               </CardContent>
@@ -273,9 +276,9 @@ export default function AdminMentorsPage() {
                         ))}
                       </SelectContent>
                     </Select>
-                    <Button size="sm" variant="outline" className="text-red-600" onClick={() => deleteRequest(req)}>
+                    {canDelete && <Button size="sm" variant="outline" className="text-red-600" onClick={() => deleteRequest(req)}>
                       <Trash2 className="h-3 w-3" />
-                    </Button>
+                    </Button>}
                   </div>
                 </div>
                 <p className="text-sm text-gray-700">{req.goals}</p>

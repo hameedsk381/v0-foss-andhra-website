@@ -9,6 +9,8 @@ import { getCurrentMember } from "@/lib/member/session"
 import { prisma } from "@/lib/prisma"
 import { InternshipCheckIns } from "../check-ins"
 import { InternshipActivityLog } from "../activity-log"
+import { WeeklyActivity } from "../weekly-activity"
+import { memberRecordEmail } from "@/lib/member/workspace-access"
 import { InternshipAttendance } from "../attendance"
 import { InstallWorkspace } from "../install-workspace"
 import { InternshipTasks } from "../tasks"
@@ -20,11 +22,12 @@ export default async function InternshipMentorPage() {
   const member = await getCurrentMember()
   if (!member) redirect("/login")
 
-  const mentor = { email: { equals: member.email.trim(), mode: "insensitive" as const }, status: "approved" }
-  if (!(await prisma.mentorProfile.findFirst({ where: mentor, select: { id: true } }))) redirect("/member/internships")
+  const email = memberRecordEmail(member.email)
+  const mentor = { email, status: "approved" }
+  if (!(await prisma.mentorProfile.findFirst({ where: mentor, select: { id: true } }))) redirect("/member")
 
   const records = await prisma.internship.findMany({
-    where: { mentor, NOT: { email: member.email.trim().toLowerCase() } },
+    where: { mentor, NOT: { email } },
     orderBy: [{ completedAt: { sort: "asc", nulls: "first" } }, { startDate: "desc" }, { id: "asc" }],
     include: {
       attendance: { orderBy: { date: "desc" } },
@@ -47,6 +50,11 @@ export default async function InternshipMentorPage() {
     if (!["active", "ended"].includes(internshipStatus(record, today))) return []
     return record.tasks.filter((task) => task.status === "in_review" && !task.milestone?.project.archivedAt).map((task) => ({ ...task, intern: record.name }))
   }).sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime())
+  const blockedTasks = records.flatMap((record) => {
+    if (!["active", "ended"].includes(internshipStatus(record, today))) return []
+    return record.tasks.filter((task) => task.blocker && task.status !== "done" && !task.milestone?.project.archivedAt)
+      .map((task) => ({ ...task, intern: record.name }))
+  })
   const pending = records.filter((record) => {
     const status = internshipStatus(record, today)
     return (status === "active" || status === "ended") && record._count.checkIns > 0
@@ -60,13 +68,19 @@ export default async function InternshipMentorPage() {
           <p className="text-sm text-muted-foreground">Assign tasks and review submissions, daily activity, and weekly check-ins.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline"><Link href="/member/internships">My Internships</Link></Button>
           <InstallWorkspace />
         </div>
       </header>
       <Card>
-        <CardHeader><CardTitle>Waiting for review</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Reviews and blockers</CardTitle></CardHeader>
         <CardContent>
+          {blockedTasks.length > 0 && <ul aria-label="Blocked tasks" className="mb-3 divide-y">
+            {blockedTasks.map((task) => <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+              <div className="min-w-0"><p className="break-words"><strong>{task.title}</strong> · {task.intern}</p>
+                <p className="break-words text-muted-foreground">{task.blocker}</p></div>
+              <Button asChild variant="outline" className="min-h-11"><a href={`#task-${task.id}`}>Open blocked task</a></Button>
+            </li>)}
+          </ul>}
           {attendanceQueue.length > 0 && <ul aria-label="Attendance corrections waiting for review" className="mb-3 divide-y">
             {attendanceQueue.map((entry) => <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
               <span>{entry.name} · {entry.count} attendance {entry.count === 1 ? "correction" : "corrections"}</span>
@@ -116,7 +130,14 @@ export default async function InternshipMentorPage() {
                   firstDueDate={(record.startDate > today ? record.startDate : today).toISOString().slice(0, 10)}
                   lastDueDate={record.endDate?.toISOString().slice(0, 10)} />
               </div>
-              <div id={`activity-${record.id}`} className="scroll-mt-20"><InternshipActivityLog id={record.id} weekStart={weekStart} entries={record.activities.map(internshipActivitySummary)} /></div>
+              <div id={`activity-${record.id}`} className="scroll-mt-20 space-y-4">
+                <WeeklyActivity id={record.id} weekStart={weekStart} today={today.toISOString().slice(0, 10)}
+                  entries={record.activities.map(internshipActivitySummary)} attendance={record.attendance} />
+                {record.activities.length > 0 && <details className="rounded-lg border px-3">
+                  <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">Earlier activity</summary>
+                  <InternshipActivityLog id={record.id} weekStart={weekStart} entries={record.activities.map(internshipActivitySummary)} />
+                </details>}
+              </div>
               <div id={`reports-${record.id}`} className="scroll-mt-20"><InternshipCheckIns id={record.id} entries={record.checkIns.map(internshipCheckInSummary)}
                 canReview={status === "active" || status === "ended"} recommended={!!record.recommendedAt} /></div>
             </CardContent>

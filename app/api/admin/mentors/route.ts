@@ -84,7 +84,7 @@ export async function PUT(request: NextRequest) {
 // DELETE - remove a mentor (requests keep mentorId via SetNull)
 export async function DELETE(request: NextRequest) {
   try {
-    const { authError } = await requireAdminSessionOrKey(["editor", "admin"])
+    const { authError } = await requireAdminSessionOrKey(["admin"])
     if (authError) return authError
 
     const id = request.nextUrl.searchParams.get("id")

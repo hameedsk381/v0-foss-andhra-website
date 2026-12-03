@@ -1,5 +1,7 @@
 "use client"
 
+import { useAdminPermissions } from "@/components/admin/permissions"
+
 import { useCallback, useEffect, useState } from "react"
 import { Check, ExternalLink, Pencil, Trash2, X } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -47,6 +49,7 @@ const emptyForm = {
 }
 
 export default function AdminClubsPage() {
+  const { canDelete } = useAdminPermissions()
   const { toast } = useToast()
   const [clubs, setClubs] = useState<Club[]>([])
   const [loading, setLoading] = useState(true)
@@ -271,9 +274,9 @@ export default function AdminClubsPage() {
                             Restore
                           </Button>
                         ) : null}
-                        <Button size="sm" variant="outline" className="text-red-600" onClick={() => remove(c)}>
+                        {canDelete && <Button size="sm" variant="outline" className="text-red-600" onClick={() => remove(c)}>
                           <Trash2 className="h-3 w-3" />
-                        </Button>
+                        </Button>}
                       </div>
                     </td>
                   </tr>

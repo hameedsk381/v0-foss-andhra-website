@@ -43,6 +43,7 @@ export async function GET() {
           name: c.kind === "dm" ? other?.Member.name ?? "Former member" : c.name,
           description: c.description,
           isPublic: c.isPublic,
+          canModerate: c.kind === "channel" && m.role === "moderator",
           memberCount: c.isPublic ? c.ChatMember.length : c.ChatMember.filter((entry) => entry.role !== "public-auto").length,
           unread,
           lastMessageAt: c.lastMessageAt?.toISOString() ?? null,
