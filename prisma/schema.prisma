@@ -680,6 +680,7 @@ model Internship {
   checkIns        InternshipCheckIn[]
   activities      InternshipActivity[]
   tasks           InternshipTask[]
+  attendance      InternshipAttendance[]
   projects        InternshipProjectMember[]
   recommendedAt   DateTime?
   completedAt     DateTime?
@@ -706,6 +707,24 @@ model InternshipActivity {
   updatedAt     DateTime   @updatedAt
 
   @@unique([internshipId, activityDate])
+}
+
+model InternshipAttendance {
+  id             String     @id @default(cuid())
+  internshipId   String
+  internship     Internship @relation(fields: [internshipId], references: [id], onDelete: Cascade)
+  date           DateTime   @db.Date
+  clockIn        DateTime?
+  clockOut       DateTime?
+  requestedIn    DateTime?
+  requestedOut   DateTime?
+  reason         String?
+  correction     String?
+  reviewNote     String?
+  reviewedAt     DateTime?
+
+  @@unique([internshipId, date])
+  @@index([internshipId, correction])
 }
 
 model InternshipTask {

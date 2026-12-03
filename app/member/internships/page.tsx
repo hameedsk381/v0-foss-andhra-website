@@ -11,6 +11,7 @@ import { prisma } from "@/lib/prisma"
 import { InternshipChecklist } from "./checklist"
 import { InternshipCheckIns } from "./check-ins"
 import { InternshipActivityLog } from "./activity-log"
+import { InternshipAttendance } from "./attendance"
 import { InstallWorkspace } from "./install-workspace"
 import { PushSubscription } from "@/components/push-subscription"
 import { InternshipTasks } from "./tasks"
@@ -28,6 +29,7 @@ export default async function MemberInternshipsPage() {
       where: { email },
       orderBy: [{ startDate: "desc" }, { id: "asc" }],
       include: {
+        attendance: { orderBy: { date: "desc" } },
         application: { select: { status: true } },
         mentor: { select: { name: true, headline: true, status: true } },
         certificate: { select: { code: true, status: true } },
@@ -91,7 +93,11 @@ export default async function MemberInternshipsPage() {
             </Button>
           </div>
           {placement && (
-            <nav aria-label="Internship reporting" className="mt-4 grid gap-2 border-t border-primary/15 pt-2 sm:grid-cols-3 sm:gap-4">
+            <nav aria-label="Internship reporting" className="mt-4 grid gap-2 border-t border-primary/15 pt-2 sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
+              <a href={`#attendance-${placement.id}`} className="flex min-h-11 items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                <CalendarDays aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />
+                <span><span className="block font-semibold">Attendance</span><span className="text-muted-foreground">{internshipStatus(placement, today) === "active" ? "Clock in or out" : "View records"}</span></span>
+              </a>
               <a href={`#tasks-${placement.id}`} className="flex min-h-11 items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                 <FileText aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />
                 <span><span className="block font-semibold">My tasks</span><span className="text-muted-foreground">{placement.tasks.filter((task) => task.status !== "done").length} open</span></span>
@@ -151,6 +157,12 @@ export default async function MemberInternshipsPage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-5">
+              {(status === "active" || status === "ended" || record.attendance.length > 0) && (
+                <InternshipAttendance id={record.id} today={today.toISOString().slice(0, 10)} entries={record.attendance}
+                  canClock={status === "active"} canRequest={(status === "active" || status === "ended") && record.mentor?.status === "approved"}
+                  first={record.startDate.toISOString().slice(0, 10)}
+                  last={(record.endDate && record.endDate < today ? record.endDate : today).toISOString().slice(0, 10)} />
+              )}
               <div id={`tasks-${record.id}`} tabIndex={-1} className="scroll-mt-20">
                 <InternshipTasks id={record.id} today={today.toISOString().slice(0, 10)}
                   tasks={record.tasks.map((task) => ({ ...task, dueDate: task.dueDate.toISOString().slice(0, 10) }))}

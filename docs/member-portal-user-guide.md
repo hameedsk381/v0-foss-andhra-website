@@ -105,6 +105,12 @@ Open **My internships** after accepting your internship offer. Check the start a
 3. Enter your time in minutes or choose a quick duration. Describe the work and the result or what you learned. Add an evidence link if useful.
 4. Choose **Save activity**. There is one entry per day. Use **Activity history** to review earlier entries and select the relevant date in the form to update an editable entry.
 
+### Record attendance
+
+1. In **My internships**, open **Attendance**. Choose **Clock in** when you start and **Clock out** when you finish. Both punches are recorded in IST for the same day.
+2. If you missed a punch, choose **Request an attendance correction**, enter both times and a reason, and submit it for your assigned mentor to review.
+3. Open **Attendance history** to see recorded times, correction status, and the mentor’s response. Use **Daily activity** separately to describe the work you did.
+
 ### Submit a weekly check-in
 
 1. Open **Weekly check-ins** and confirm the displayed week.
@@ -123,6 +129,8 @@ In Chrome or Edge, open **My internships** and choose **Install workspace**. Fol
 ### If you’re an assigned mentor
 
 Open **Mentor workspace** from the same member portal. Use **Waiting for review** to find submissions, open the relevant task to approve it or request changes, and leave feedback on weekly check-ins. Under an assigned intern, use **Assign a task** to specify the deliverable and due date. Select a project milestone if the intern is enrolled in a project with an available milestone. When the intern is ready, use **Recommend completion**.
+
+For attendance corrections, use **Review attendance** in **Waiting for review**. Check the intern’s proposed times, choose a decision, and leave a note. Approval updates the attendance record.
 
 [My internships](https://fossap.in/member/internships) · [Mentor workspace](https://fossap.in/member/internships/mentor)
 
