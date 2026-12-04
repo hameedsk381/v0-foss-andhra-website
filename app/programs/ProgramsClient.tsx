@@ -22,7 +22,7 @@ export default function ProgramsClient({ programs }: { programs: PublishedProgra
         <div className="flex flex-col min-h-screen">
 
             {/* ══ HERO — flat, two-column ═══════════════════════ */}
-            <section className="w-full border-b border-border bg-primary/[0.06] py-10 sm:py-14">
+            <section className="w-full site-hero-surface border-b border-border py-10 sm:py-14">
                 <div className="app-container grid gap-8 md:grid-cols-2 md:items-center md:gap-12">
                     <motion.div
                         initial={reduced ? {} : { opacity: 0, y: 16 }}
@@ -61,7 +61,7 @@ export default function ProgramsClient({ programs }: { programs: PublishedProgra
             </section>
 
             {/* ══ PROGRAM CARDS — grouped by ecosystem pillar ═══ */}
-            <section className="w-full section-shell bg-background">
+            <section className="w-full section-shell">
                 <div className="app-container space-y-12">
                     {PILLARS.filter((pillar) => pillar.programs.some((id) => programs[id])).map((pillar) => (
                         <div key={pillar.id}>
@@ -124,7 +124,7 @@ export default function ProgramsClient({ programs }: { programs: PublishedProgra
             </section>
 
             {/* ══ STRATEGY ═════════════════════════════════════ */}
-            <section className="w-full section-shell bg-muted/60 border-y border-border">
+            <section className="w-full site-section-cool section-shell border-y border-border">
                 <div className="app-container">
                     <div className="grid lg:grid-cols-2 gap-12 items-center">
                         <div>
@@ -175,7 +175,7 @@ export default function ProgramsClient({ programs }: { programs: PublishedProgra
             </section>
 
             {/* ══ OUR TEAM ═════════════════════════════════════ */}
-            <section className="w-full section-shell bg-background">
+            <section className="w-full section-shell">
                 <div className="app-container">
                     <div className="mb-10 max-w-xl">
                         <p className="eyebrow mb-2">Our Team</p>

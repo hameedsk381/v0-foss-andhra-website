@@ -261,6 +261,21 @@
   }
 }
 
+/* Public-site surfaces use the existing cream and brand blue. */
+.public-site-canvas {
+  background-color: hsl(var(--surface-1));
+}
+
+.site-hero-surface {
+  background-color: hsl(var(--surface-2));
+  background-color: color-mix(in srgb, hsl(var(--primary)) 12%, hsl(var(--card)));
+}
+
+.site-section-cool {
+  background-color: hsl(var(--surface-2));
+  background-color: color-mix(in srgb, hsl(var(--primary)) 6%, hsl(var(--card)));
+}
+
 .section-shell {
   padding-block: clamp(2rem, 4.5vw, 4.5rem);
 }

@@ -35,7 +35,7 @@ export default async function LearnPage() {
 
   return (
     <div className="container mx-auto max-w-5xl px-4 py-12">
-      <div className="text-center">
+      <header className="site-hero-surface rounded-lg border px-4 py-8 text-center sm:px-8 sm:py-12">
         <p className="text-sm font-semibold uppercase tracking-wide text-primary">FOSS Andhra Learning Hub</p>
         <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Learn open source, free, at your pace</h1>
         <p className="mx-auto mt-3 max-w-2xl text-gray-600">
@@ -46,7 +46,7 @@ export default async function LearnPage() {
             Signed in as <strong>{member.name}</strong> — {completed.size} lesson{completed.size === 1 ? "" : "s"} completed so far.
           </p>
         )}
-      </div>
+      </header>
 
       <div className="mt-10 grid gap-4 sm:grid-cols-2">
         {tracks.map((track) => {

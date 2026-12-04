@@ -82,7 +82,7 @@ export default function Home({ content, programs }: { content: HomeContent; prog
       <div className="flex flex-col min-h-screen">
 
         {/* ══ HERO — flat, two-column ═══════════════════════ */}
-        <section id="main-content" className="w-full border-b border-border bg-primary/[0.06] py-10 sm:py-14">
+        <section id="main-content" className="w-full site-hero-surface border-b border-border py-10 sm:py-14">
           <div className="app-container grid gap-8 md:grid-cols-2 md:items-center md:gap-12">
             <motion.div
               initial={from({ opacity: 0, y: 16 })}
@@ -156,7 +156,7 @@ export default function Home({ content, programs }: { content: HomeContent; prog
 
         {/* ══ TAGLINE REVEAL ═════════════════════════════════ */}
         {content.tagline?.trim() ? (
-          <section className="w-full border-b border-border bg-background py-16 sm:py-24">
+          <section className="w-full border-b border-border bg-card py-16 sm:py-24">
             <div className="app-container">
               <TaglineReveal text={content.tagline} />
             </div>
@@ -164,7 +164,7 @@ export default function Home({ content, programs }: { content: HomeContent; prog
         ) : null}
 
         {/* ══ GOALS ══════════════════════════════════════════ */}
-        <section className="w-full section-shell bg-background">
+        <section className="w-full section-shell">
           <div className="app-container">
             <p className="eyebrow mb-6">{content.aboutEyebrow}</p>
             <p className="max-w-2xl text-lg leading-relaxed text-foreground sm:text-xl">
@@ -184,7 +184,7 @@ export default function Home({ content, programs }: { content: HomeContent; prog
         </section>
 
         {/* ══ PROGRAMS — flat cards ══════════════════════════ */}
-        <section className="w-full section-shell bg-muted/60 border-y border-border">
+        <section className="w-full site-section-cool section-shell border-y border-border">
           <div className="app-container">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10">
               <div>
@@ -267,7 +267,7 @@ export default function Home({ content, programs }: { content: HomeContent; prog
         </section>
 
         {/* ══ EVENTS TEASER — flat ═══════════════════════════ */}
-        <section className="w-full section-shell bg-background">
+        <section className="w-full section-shell">
           <div className="app-container">
             <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-10">
               <div className="max-w-xl">
@@ -309,7 +309,7 @@ export default function Home({ content, programs }: { content: HomeContent; prog
         </section>
 
         {/* ══ COMMUNITY PHOTOS ══════════════════════════════ */}
-        <section className="w-full section-shell bg-muted/60 border-y border-border">
+        <section className="w-full site-section-cool section-shell border-y border-border">
           <div className="app-container">
             <div className="mb-8">
               <p className="eyebrow mb-2">Community in action</p>
@@ -341,7 +341,7 @@ export default function Home({ content, programs }: { content: HomeContent; prog
         </section>
 
         {/* ══ VALUES ════════════════════════════════════════ */}
-        <section className="w-full section-shell bg-background">
+        <section className="w-full section-shell">
           <div className="app-container">
             <div className="mb-10 max-w-xl">
               <p className="eyebrow mb-2">What we stand for</p>

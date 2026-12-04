@@ -27,17 +27,17 @@ export function AppChrome({ children, footer }: AppChromeProps) {
   }
 
   return (
-    <div className="flex flex-col min-h-screen pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
+    <div className="public-site-canvas flex flex-col min-h-screen pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 bg-primary text-white px-4 py-2 rounded-lg shadow-md"
       >
         Skip to main content
       </a>
-      <div className="hidden bg-[#071426] text-white md:block">
+      <div className="hidden bg-primary text-primary-foreground md:block">
         <div className="app-container flex min-h-8 items-center justify-between gap-4 text-[0.68rem] font-bold uppercase tracking-[0.16em]">
-          <span className="text-white/70">Open technology for a stronger Andhra Pradesh</span>
-          <Link href="/events" className="text-white transition-colors hover:text-white/80">
+          <span className="text-primary-foreground">Open technology for a stronger Andhra Pradesh</span>
+          <Link href="/events" className="text-primary-foreground underline-offset-4 hover:underline">
             See what&apos;s happening <span aria-hidden="true">↗</span>
           </Link>
         </div>

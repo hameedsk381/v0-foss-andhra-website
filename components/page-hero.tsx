@@ -13,14 +13,13 @@ interface PageHeroProps {
   children?: React.ReactNode
 }
 
-// Flat, two-column hero used across marketing pages — plain surface
-// background, left-aligned copy, a bordered photo card on the right.
+// Shared public-page hero with a blue surface and a bordered photo.
 export function PageHero({ eyebrow, title, titleLine2, subtitle, image, children }: PageHeroProps) {
   const reduced = useReducedMotion()
   const from = (p: object) => (reduced ? {} : p)
 
   return (
-    <section className="w-full border-b border-border bg-primary/[0.06] py-10 sm:py-14">
+    <section className="w-full site-hero-surface border-b border-border py-10 sm:py-14">
       <div className="app-container grid gap-8 md:grid-cols-2 md:items-center md:gap-12">
         <motion.div
           initial={from({ opacity: 0, y: 16 })}
