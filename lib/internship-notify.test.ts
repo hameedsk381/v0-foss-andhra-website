@@ -68,3 +68,17 @@ it("escapes notification text in email and leaves portal notifications available
   expect(mocks.send).toHaveBeenCalledWith(expect.objectContaining({ html: expect.stringContaining("Review &lt;notes&gt;") }))
   expect(mocks.create).toHaveBeenCalledWith({ data: { userId: "intern", ...notice } })
 })
+
+it("keeps routine activity in the portal without email or push", async () => {
+  mocks.member.mockResolvedValue({ id: "mentor", status: "active", emailVerified: new Date() })
+  const notice = {
+    type: "internship_activity",
+    title: "New activity",
+    message: "Review the activity log.",
+    link: "/member/internships/mentor?focus=activity-placement",
+  }
+  await notifyInternshipPerson("mentor@example.test", notice)
+  expect(mocks.create).toHaveBeenCalledWith({ data: { userId: "mentor", ...notice } })
+  expect(mocks.send).not.toHaveBeenCalled()
+  expect(mocks.push).not.toHaveBeenCalled()
+})

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 
 type Entry = {
+  id: string
   date: Date
   clockIn: Date | null
   clockOut: Date | null
@@ -21,10 +22,11 @@ const dayKey = (value: Date) => new Date(value).toISOString().slice(0, 10)
 const time = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" })
 const displayTime = (value: Date | null) => value ? time.format(new Date(value)) : "—"
 
-export function InternshipAttendance({ id, today, entries, canClock, canRequest, canReview, first, last }: {
+export function InternshipAttendance({ id, today, entries, canClock, canRequest, canReview, first, last, compact }: {
   id: string
   today: string
   entries: Entry[]
+  compact?: boolean
   canClock?: boolean
   canRequest?: boolean
   canReview?: boolean
@@ -61,8 +63,8 @@ export function InternshipAttendance({ id, today, entries, canClock, canRequest,
   }
 
   return (
-    <section id={`attendance-${id}`} tabIndex={-1} aria-labelledby={`attendance-title-${id}`} className="scroll-mt-20 space-y-3 rounded-xl border bg-card p-4">
-      <h3 id={`attendance-title-${id}`} className="text-lg font-semibold">Attendance</h3>
+    <section id={compact ? undefined : `attendance-${id}`} tabIndex={compact ? undefined : -1} aria-labelledby={`attendance-title-${compact ? "today-" : ""}${id}`} className="scroll-mt-20 space-y-3 rounded-xl border bg-card p-4">
+      <h3 id={`attendance-title-${compact ? "today-" : ""}${id}`} className="text-lg font-semibold">{compact ? "Clock in or out" : "Attendance"}</h3>
       {canClock && <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-primary/5 p-3">
         <div>
           <p className="text-sm font-semibold">Today · {today} IST</p>
@@ -93,10 +95,10 @@ export function InternshipAttendance({ id, today, entries, canClock, canRequest,
           </fieldset>
         </form>
       </details>}
-      {history.length > 0 ? <details open={canReview && history.some((entry) => entry.correction === "pending")} className="rounded-lg border px-3">
+      {!compact && (history.length > 0 ? <details open={canReview && history.some((entry) => entry.correction === "pending")} className="rounded-lg border px-3">
         <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">Attendance history · {history.filter((entry) => entry.correction === "pending").length} awaiting review</summary>
         <ul className="divide-y border-t">
-          {history.map((entry) => <li key={dayKey(entry.date)} className="space-y-2 py-3 text-sm">
+          {history.map((entry) => <li key={entry.id} id={`correction-${entry.id}`} tabIndex={-1} className="scroll-mt-20 space-y-2 py-3 text-sm">
             <p className="font-semibold">{dayKey(entry.date)} · {displayTime(entry.clockIn)} to {displayTime(entry.clockOut)} IST</p>
             {entry.correction && <p>Correction {entry.correction === "pending" ? "awaiting review" : entry.correction}</p>}
             {entry.requestedIn && entry.requestedOut && <p className="text-muted-foreground">Requested times {displayTime(entry.requestedIn)} to {displayTime(entry.requestedOut)} IST</p>}
@@ -116,7 +118,7 @@ export function InternshipAttendance({ id, today, entries, canClock, canRequest,
             </form>}
           </li>)}
         </ul>
-      </details> : <p className="text-sm text-muted-foreground">No attendance recorded yet.</p>}
+      </details> : <p className="text-sm text-muted-foreground">No attendance recorded yet.</p>)}
     </section>
   )
 }

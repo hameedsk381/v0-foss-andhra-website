@@ -66,9 +66,10 @@ export async function POST(request: Request, { params }: { params: { id: string 
           }
         }
         const details = { title: data.title, deliverable: data.deliverable, dueDate }
-        if (existing) await tx.internshipTask.update({ where: { id: existing.id }, data: details })
-        else await tx.internshipTask.create({ data: { ...details, internshipId: internship.id, milestoneId: milestoneId || null } })
-        return { recipient: internship.email, title: `${existing ? "Internship task updated" : "New internship task"}: ${data.title}` }
+        const saved = existing
+          ? await tx.internshipTask.update({ where: { id: existing.id }, data: details })
+          : await tx.internshipTask.create({ data: { ...details, internshipId: internship.id, milestoneId: milestoneId || null } })
+        return { taskId: saved.id, recipient: internship.email, title: `${existing ? "Internship task updated" : "New internship task"}: ${data.title}` }
       }
 
       const task = await tx.internshipTask.findFirst({
@@ -81,7 +82,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
         if (task.status !== "in_review") return { status: 409, error: "This task is no longer waiting for review. Refresh to see the latest status." }
         if (data.decision === "changes_requested" && !data.feedback) return { status: 400, error: "Explain what needs to change.", fields: { feedback: ["Explain what needs to change."] } }
         await tx.internshipTask.update({ where: { id: task.id }, data: { status: data.decision, feedback: data.feedback || null } })
-        return { recipient: internship.email, title: data.decision === "done" ? `Task approved: ${task.title}` : `Changes requested: ${task.title}` }
+        return { taskId: task.id, recipient: internship.email, title: data.decision === "done" ? `Task approved: ${task.title}` : `Changes requested: ${task.title}` }
       }
 
       if (!["todo", "in_progress", "changes_requested"].includes(task.status)) {
@@ -105,7 +106,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
           status: submitting ? "in_review" : task.status === "changes_requested" ? task.status : "in_progress",
         },
       })
-      return { recipient: submitting ? internship.mentor?.email : null, title: `Task ready for review: ${task.title}` }
+      return { taskId: task.id, recipient: submitting ? internship.mentor?.email : null, title: `Task ready for review: ${task.title}` }
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
 
     if ("error" in result) return NextResponse.json({ error: result.error, fields: result.fields }, { status: result.status })
@@ -115,7 +116,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
         type: "internship_task",
         title: result.title,
         message: "Open the internship workspace to see the task and its latest status.",
-        link: `${workspace}?focus=tasks-${params.id}`,
+        link: `${workspace}?focus=task-${encodeURIComponent(result.taskId)}`,
       }).catch((error) => console.error("Could not notify internship task recipient", error))
     }
     return NextResponse.json({ success: true })

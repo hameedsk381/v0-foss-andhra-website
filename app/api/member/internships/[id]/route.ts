@@ -98,8 +98,8 @@ export async function PATCH(request: Request, { params }: { params: { id: string
         const existing = await tx.internshipCheckIn.findUnique({ where, select: { feedbackAt: true } })
         if (existing?.feedbackAt) return { status: 409, error: "Your mentor has reviewed this check-in" }
         const fields = { workDone: data.workDone, nextSteps: data.nextSteps, blockers: data.blockers || null }
-        await tx.internshipCheckIn.upsert({ where, create: { internshipId: record.id, weekStart, ...fields }, update: fields })
-        return { mentorEmail: !existing && record.mentor?.status === "approved" ? record.mentor.email : null }
+        const checkIn = await tx.internshipCheckIn.upsert({ where, create: { internshipId: record.id, weekStart, ...fields }, update: fields })
+        return { checkInId: checkIn.id, mentorEmail: !existing && record.mentor?.status === "approved" ? record.mentor.email : null }
       }
       if (data.action === "feedback") {
         const feedback = await tx.internshipCheckIn.updateMany({
@@ -118,20 +118,22 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     if (result.error) return NextResponse.json({ error: result.error, fields: result.fields }, { status: result.status })
     if (result.mentorEmail) {
       const daily = data.action === "activity" || data.action === "activity_week"
+      const focus = daily ? `activity-${params.id}` : `check-in-${result.checkInId}`
       await notifyInternshipPerson(result.mentorEmail, {
         type: daily ? "internship_activity" : "internship_check_in",
         title: daily ? "New internship activity report" : "New weekly internship check-in",
         message: `${member.name} submitted a ${daily ? "daily activity report" : "weekly check-in"}. Review it in Mentor Workspace.`,
-        link: `/member/internships/mentor?${new URLSearchParams({ focus: `${daily ? "activity" : "reports"}-${params.id}` })}`,
+        link: `/member/internships/mentor?${new URLSearchParams({ focus })}`,
       })
     }
     if (result.internEmail) {
       const feedback = data.action === "feedback"
+      const focus = feedback ? `check-in-${data.checkInId}` : `placement-${params.id}`
       await notifyInternshipPerson(result.internEmail, {
         type: feedback ? "internship_feedback" : "internship_recommended",
         title: feedback ? "Your mentor left feedback" : "Your mentor recommended completion",
         message: feedback ? "Open My Internships to read your mentor’s feedback." : "Admin approval is the next step. You can follow the status in My Internships.",
-        link: `/member/internships?${new URLSearchParams({ focus: `${feedback ? "reports" : "placement"}-${params.id}` })}`,
+        link: `/member/internships?${new URLSearchParams({ focus })}`,
       })
     }
     return NextResponse.json({ success: true })

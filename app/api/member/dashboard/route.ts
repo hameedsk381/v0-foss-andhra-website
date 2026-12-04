@@ -52,7 +52,7 @@ export async function GET() {
       createdAt: { gte: member.joinDate },
     }
 
-    const [attendedCount, registeredCount, notifications, recentRegistrations, workspaces] = await Promise.all([
+    const [attendedCount, registeredCount, notifications, recentRegistrations, workspaces, upcomingEvent, unreadCount, internshipCertificates] = await Promise.all([
       prisma.registration
         .count({
           where: {
@@ -104,6 +104,18 @@ export async function GET() {
           throw error
         }),
       getMemberWorkspaces(member),
+      prisma.event.findFirst({
+        where: { date: { gte: new Date() }, status: "upcoming" },
+        orderBy: [{ date: "asc" }, { id: "asc" }],
+        select: { id: true, title: true, date: true },
+      }),
+      prisma.notification.count({ where: { userId: member.id, read: false } }),
+      prisma.certificate.count({
+        where: { email: { equals: memberEmail, mode: "insensitive" }, status: "active", type: "internship" },
+      }).catch((error) => {
+        if (isMissingRelationError(error)) return 0
+        throw error
+      }),
     ])
 
     const activityFromNotifications = notifications.map((item) => ({
@@ -142,10 +154,12 @@ export async function GET() {
       data: {
         member,
         workspaces,
+        upcomingEvent,
+        unreadCount,
         stats: {
           eventsAttended: attendedCount,
           eventsRegistered: registeredCount,
-          certificatesEarned: attendedCount,
+          certificatesEarned: attendedCount + internshipCertificates,
         },
         activities,
       },

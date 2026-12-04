@@ -103,7 +103,7 @@ export function WeeklyActivity({ id, weekStart, today, entries, attendance, task
     <div className="space-y-1">
       <h3 className="text-lg font-semibold">Weekly activity</h3>
       <p className="text-sm text-muted-foreground">Week of {dateFormat.format(new Date(weekStart))} · {total} minutes saved</p>
-      {editable && <p className="text-sm text-muted-foreground">Edit one row per day. Use Tab between cells or Alt and an arrow key to move through the grid.</p>}
+      {editable && <p className="text-sm text-muted-foreground">Save one row per day. Saved entries prefill the weekly check-in. Use Tab between cells or Alt and an arrow key to move through the grid.</p>}
     </div>
     <div className="lg:overflow-x-auto">
       <table className="block w-full text-sm lg:table lg:min-w-[920px] lg:border-collapse">

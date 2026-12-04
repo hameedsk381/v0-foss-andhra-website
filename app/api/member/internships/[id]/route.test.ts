@@ -33,6 +33,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   mocks.member.mockResolvedValue({ email: "Member@example.test", name: "Member" })
   mocks.internship.mockResolvedValue(record)
+  mocks.upsert.mockResolvedValue({ id: "check-in" })
 })
 
 describe("internship check-ins", () => {

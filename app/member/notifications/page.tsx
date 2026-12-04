@@ -62,10 +62,49 @@ export default function NotificationsPage() {
       await markRead({ notificationId: n.id })
       setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)))
     }
-    if (n.link?.startsWith("/")) router.push(n.link)
+    if (!n.link?.startsWith("/")) return
+    try {
+      const destination = new URL(n.link, window.location.origin)
+      if (destination.origin === window.location.origin) {
+        router.push(destination.pathname + destination.search + destination.hash)
+      }
+    } catch {
+      // Some older notifications have no valid destination.
+    }
   }
 
   const unread = items.filter((n) => !n.read).length
+
+  const routine = items.filter((item) => item.type === "internship_activity" || item.type === "internship_chat_activity")
+  const routineIds = new Set(routine.map(({ id }) => id))
+  const important = items.filter(({ id }) => !routineIds.has(id))
+  const routineUnread = routine.filter(({ read }) => !read).length
+
+  const renderNotifications = (notifications: Notification[]) => (
+    <ul className="space-y-2">
+      {notifications.map((n) => (
+        <li key={n.id}>
+          <button
+            type="button"
+            onClick={() => open(n)}
+            className={cn(
+              "w-full rounded-lg border p-4 text-left transition-colors hover:bg-muted/50",
+              !n.read && "border-primary/40 bg-primary/5",
+            )}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <p className={cn("text-sm", !n.read && "font-semibold")}>{n.title}</p>
+              {!n.read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" aria-label="Unread" />}
+            </div>
+            <p className="mt-1 text-sm text-muted-foreground">{n.message}</p>
+            <p className="mt-2 text-xs text-muted-foreground">
+              {new Date(n.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+            </p>
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
 
   return (
     <div className="space-y-6">
@@ -90,29 +129,17 @@ export default function NotificationsPage() {
           </CardContent>
         </Card>
       ) : (
-        <ul className="space-y-2">
-          {items.map((n) => (
-            <li key={n.id}>
-              <button
-                type="button"
-                onClick={() => open(n)}
-                className={cn(
-                  "w-full rounded-lg border p-4 text-left transition-colors hover:bg-muted/50",
-                  !n.read && "border-primary/40 bg-primary/5",
-                )}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <p className={cn("text-sm", !n.read && "font-semibold")}>{n.title}</p>
-                  {!n.read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" aria-label="Unread" />}
-                </div>
-                <p className="mt-1 text-sm text-muted-foreground">{n.message}</p>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  {new Date(n.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
-                </p>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="space-y-4">
+          {important.length > 0 && renderNotifications(important)}
+          {routine.length > 0 && (
+            <details className="rounded-lg border bg-card p-3">
+              <summary className="min-h-11 cursor-pointer px-1 py-3 text-sm font-semibold">
+                Routine internship updates · {routine.length} total{routineUnread > 0 && ` · ${routineUnread} unread`}
+              </summary>
+              {renderNotifications(routine)}
+            </details>
+          )}
+        </div>
       )}
     </div>
   )

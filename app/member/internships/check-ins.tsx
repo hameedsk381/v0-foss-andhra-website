@@ -96,7 +96,7 @@ export function InternshipCheckIns({ id, entries, week, weekStart, current, canS
       )}
       {entries.length === 0 && !canSubmit && <p className="text-sm text-muted-foreground">No check-ins submitted yet.</p>}
       {entries.map((entry) => (
-        <details key={entry.id} className="rounded-lg border px-3 text-sm">
+        <details key={entry.id} id={`check-in-${entry.id}`} className="scroll-mt-20 rounded-lg border px-3 text-sm">
           <summary className="min-h-11 cursor-pointer py-3 font-medium">
             Week of {entry.week} · {entry.feedback ? "Reviewed" : "Awaiting feedback"}
           </summary>

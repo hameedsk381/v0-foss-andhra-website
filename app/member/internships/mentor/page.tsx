@@ -32,8 +32,7 @@ export default async function InternshipMentorPage() {
     include: {
       attendance: { orderBy: { date: "desc" } },
       application: { select: { status: true } },
-      _count: { select: { checkIns: { where: { feedbackAt: null } } } },
-      checkIns: { orderBy: [{ feedbackAt: { sort: "asc", nulls: "first" } }, { weekStart: "desc" }], take: 16 },
+      checkIns: { orderBy: [{ feedbackAt: { sort: "asc", nulls: "first" } }, { weekStart: "desc" }] },
       activities: { orderBy: { activityDate: "desc" }, take: ACTIVITY_PAGE_SIZE, include: { task: { select: { title: true } } } },
       tasks: { orderBy: [{ dueDate: "asc" }, { id: "asc" }], include: { milestone: { include: { project: { select: { name: true, archivedAt: true } } } } } },
       projects: { include: { project: { include: { milestones: { orderBy: { dueDate: "asc" } } } } } },
@@ -42,23 +41,23 @@ export default async function InternshipMentorPage() {
   const today = internshipToday()
   const projects = [...new Map(records.flatMap((record) => record.projects.map(({ project }) => [project.id, project] as const))).values()]
   const weekStart = internshipWeekStart(today).toISOString().slice(0, 10)
-  const attendanceQueue = records.flatMap((record) => {
-    const count = record.attendance.filter((entry) => entry.correction === "pending").length
-    return count && ["active", "ended"].includes(internshipStatus(record, today)) ? [{ id: record.id, name: record.name, count }] : []
-  })
-  const taskQueue = records.flatMap((record) => {
-    if (!["active", "ended"].includes(internshipStatus(record, today))) return []
+  const reviewable = records.filter((record) => ["active", "ended"].includes(internshipStatus(record, today)))
+  const attendanceQueue = reviewable.flatMap((record) => {
+    return record.attendance.filter((entry) => entry.correction === "pending")
+      .map(({ id, date }) => ({ id, date, name: record.name }))
+  }).sort((a, b) => +a.date - +b.date)
+  const taskQueue = reviewable.flatMap((record) => {
     return record.tasks.filter((task) => task.status === "in_review" && !task.milestone?.project.archivedAt).map((task) => ({ ...task, intern: record.name }))
   }).sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime())
-  const blockedTasks = records.flatMap((record) => {
-    if (!["active", "ended"].includes(internshipStatus(record, today))) return []
+  const blockedTasks = reviewable.flatMap((record) => {
     return record.tasks.filter((task) => task.blocker && task.status !== "done" && !task.milestone?.project.archivedAt)
       .map((task) => ({ ...task, intern: record.name }))
   })
-  const pending = records.filter((record) => {
-    const status = internshipStatus(record, today)
-    return (status === "active" || status === "ended") && record._count.checkIns > 0
-  })
+  const pending = reviewable.flatMap((record) => record.checkIns
+    .filter((entry) => !entry.feedbackAt)
+    .map((entry) => ({ ...entry, name: record.name })))
+    .sort((a, b) => +a.updatedAt - +b.updatedAt)
+  const queueCount = pending.length + taskQueue.length + blockedTasks.length + attendanceQueue.length
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
@@ -72,35 +71,36 @@ export default async function InternshipMentorPage() {
         </div>
       </header>
       <Card>
-        <CardHeader><CardTitle>Reviews and blockers</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Review queue · {queueCount}</CardTitle><a href="#assigned-interns" className="text-sm text-primary underline">Jump to assigned interns</a></CardHeader>
         <CardContent>
           {blockedTasks.length > 0 && <ul aria-label="Blocked tasks" className="mb-3 divide-y">
             {blockedTasks.map((task) => <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
               <div className="min-w-0"><p className="break-words"><strong>{task.title}</strong> · {task.intern}</p>
                 <p className="break-words text-muted-foreground">{task.blocker}</p></div>
-              <Button asChild variant="outline" className="min-h-11"><a href={`#task-${task.id}`}>Open blocked task</a></Button>
+              <Button asChild variant="outline" className="min-h-11"><Link href={`?focus=task-${task.id}`}>Open blocked task</Link></Button>
             </li>)}
           </ul>}
           {attendanceQueue.length > 0 && <ul aria-label="Attendance corrections waiting for review" className="mb-3 divide-y">
             {attendanceQueue.map((entry) => <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
-              <span>{entry.name} · {entry.count} attendance {entry.count === 1 ? "correction" : "corrections"}</span>
-              <Button asChild variant="outline" className="min-h-11"><a href={`#attendance-${entry.id}`}>Review attendance</a></Button>
+              <span>{entry.name} · Attendance for {formatLongDate(entry.date)}</span>
+              <Button asChild variant="outline" className="min-h-11"><Link href={`?focus=correction-${entry.id}`}>Review attendance</Link></Button>
             </li>)}
           </ul>}
           {taskQueue.length ? <ul aria-label="Tasks waiting for review" className="mb-3 divide-y">
             {taskQueue.map((task) => <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
-              <span><strong>{task.title}</strong> · {task.intern}</span>
-              <Button asChild variant="outline" className="min-h-11"><a href={`#task-${task.id}`}>Review task</a></Button>
+              <span><strong>{task.title}</strong> · {task.intern}<br /><span className="text-muted-foreground">Task due {formatLongDate(task.dueDate)} · Updated {formatLongDate(task.updatedAt)}</span></span>
+              <Button asChild variant="outline" className="min-h-11"><Link href={`?focus=task-${task.id}`}>Review task</Link></Button>
             </li>)}
           </ul> : <p className="mb-3 text-sm text-muted-foreground">No tasks waiting for review.</p>}
           {pending.length ? <ul className="divide-y">
-            {pending.map((record) => <li key={record.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
-              <span>{record.name} · {record._count.checkIns} {record._count.checkIns === 1 ? "check-in" : "check-ins"}</span>
-              <Button asChild variant="outline" size="sm"><Link href={`#reports-${record.id}`}>Review reports</Link></Button>
+            {pending.map((entry) => <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+              <span>{entry.name} · Check-in for {formatLongDate(entry.weekStart)}{entry.weekStart < internshipWeekStart(today) && " · Prior week"}<br /><span className="text-muted-foreground">Updated {formatLongDate(entry.updatedAt)}</span></span>
+              <Button asChild variant="outline" size="sm"><Link href={`?focus=check-in-${entry.id}`}>Review check-in</Link></Button>
             </li>)}
           </ul> : <p className="text-sm text-muted-foreground">No check-ins waiting for review.</p>}
         </CardContent>
       </Card>
+      <div id="assigned-interns" className="scroll-mt-20"><h2 className="text-lg font-semibold">Assigned interns · {records.length}</h2></div>
       <InternshipProjectBoard projects={projects} tasks={records.flatMap((record) => record.tasks.map((task) => ({ ...task, assignee: record.name })))} today={today} teamView />
       {records.length === 0 && <Card><CardContent className="p-5 text-sm text-muted-foreground">No interns assigned yet.</CardContent></Card>}
       {records.map((record) => {

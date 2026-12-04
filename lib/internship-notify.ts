@@ -44,7 +44,7 @@ export async function notifyInternshipPerson(email: string | null | undefined, n
       select: { id: true, status: true, emailVerified: true },
     })
     if (member?.status === "suspended") return
-    await deliver(email.trim(), member?.emailVerified ? member.id : undefined, notice)
+    await deliver(email.trim(), member?.emailVerified ? member.id : undefined, notice, notice.type !== "internship_activity")
   } catch (error) {
     logError(error as Error, { context: "internship_notification", type: notice.type })
   }

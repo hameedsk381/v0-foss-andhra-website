@@ -52,18 +52,21 @@ export default async function MemberInternshipsPage() {
   const today = internshipToday()
   const projects = [...new Map(records.flatMap((record) => record.projects.map(({ project }) => [project.id, project] as const))).values()]
   const weekStart = internshipWeekStart(today)
-  const placement = records.find((record) => internshipActivityWindow(record, today))
+  const activePlacement = records.find((record) => internshipStatus(record, today) === "active")
+  const placement = activePlacement ?? records.find((record) => internshipActivityWindow(record, today))
+  const weekEnd = new Date(weekStart.getTime() + 6 * 86400000)
   const loggedToday = placement?.activities.some((entry) => entry.activityDate.getTime() === today.getTime())
   const weeklyReport = placement?.checkIns.find((entry) => entry.weekStart.getTime() === weekStart.getTime())
-  const nextTask = placement?.tasks.find((task) => task.status === "changes_requested")
-    ?? placement?.tasks.find((task) => ["todo", "in_progress"].includes(task.status))
+  const openTasks = placement?.tasks.filter((task) => !task.milestone?.project.archivedAt && task.status !== "done") ?? []
+  const nextTask = openTasks.find((task) => task.status === "changes_requested")
+    ?? openTasks.find((task) => ["todo", "in_progress"].includes(task.status))
 
   const onboardingRecord = records.find((record) =>
     internshipStatus(record, today) === "upcoming"
     && !(record.reviewedOffer && record.reviewedDates && record.reviewedOffice))
   const nextAction = placement
     ? nextTask && internshipStatus(placement, today) === "active"
-      ? { label: nextTask.status === "changes_requested" ? "Review requested changes" : "Open next task", href: `#task-${nextTask.id}`, description: nextTask.title }
+      ? { label: nextTask.status === "changes_requested" ? "Review requested changes" : "Open next task", href: `?focus=task-${nextTask.id}`, description: `${nextTask.title} · Due ${formatLongDate(nextTask.dueDate)}` }
       : !loggedToday && (!placement.endDate || placement.endDate >= today)
       ? { label: "Log today’s activity", href: `#activity-${placement.id}`, description: "Record what you worked on and what you learned." }
       : !weeklyReport
@@ -88,11 +91,13 @@ export default async function MemberInternshipsPage() {
           <div className="space-y-4">
             <div className="space-y-1">
               <p className="text-sm font-medium text-primary">{formatLongDate(today)} · IST</p>
-              <h2 id="internship-next" className="text-xl font-semibold">Your next step</h2>
+              <h2 id="internship-next" className="text-xl font-semibold">{activePlacement ? "Today’s internship work" : "Your next step"}</h2>
               <p className="text-pretty text-sm text-muted-foreground">{nextAction.description}</p>
             </div>
+            {activePlacement && <InternshipAttendance key={activePlacement.id} id={activePlacement.id}
+              today={today.toISOString().slice(0, 10)} entries={activePlacement.attendance} compact canClock />}
             <Button asChild className="min-h-11 w-full gap-2 sm:w-auto">
-              <a href={nextAction.href}>{nextAction.label}<ArrowRight aria-hidden="true" className="h-4 w-4" /></a>
+              <Link href={nextAction.href}>{nextAction.label}<ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
             </Button>
           </div>
           {placement && (
@@ -103,15 +108,15 @@ export default async function MemberInternshipsPage() {
               </a>
               <a href={`#tasks-${placement.id}`} className="flex min-h-11 items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                 <FileText aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />
-                <span><span className="block font-semibold">My tasks</span><span className="text-muted-foreground">{placement.tasks.filter((task) => task.status !== "done").length} open</span></span>
+                <span><span className="block font-semibold">My tasks</span><span className="text-muted-foreground">{openTasks.length} open</span></span>
               </a>
               <a href={`#activity-${placement.id}`} className="flex min-h-11 items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                 <CalendarDays aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />
-                <span><span className="block font-semibold">Weekly activity</span><span className="text-muted-foreground">{placement.endDate && placement.endDate < today ? "Final week" : loggedToday ? "Logged today" : "Today’s entry is missing"}</span></span>
+                <span><span className="block font-semibold">Log daily work</span><span className="text-muted-foreground">{placement.endDate && placement.endDate < today ? "Final week" : loggedToday ? "Logged today" : "Today’s entry is missing"}</span></span>
               </a>
               <a href={`#reports-${placement.id}`} className="flex min-h-11 items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                 <ClipboardList aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />
-                <span><span className="block font-semibold">Weekly check-in</span><span className="text-muted-foreground">{weeklyReport?.feedbackAt ? "Mentor feedback available" : weeklyReport ? "Awaiting mentor review" : "Ready to write"}</span></span>
+                <span><span className="block font-semibold">Weekly check-in</span><span className="text-muted-foreground">{weeklyReport?.feedbackAt ? "Mentor feedback available" : weeklyReport ? "Awaiting mentor review" : `Due ${formatLongDate(weekEnd)} IST`}</span></span>
               </a>
             </nav>
           )}
@@ -123,7 +128,7 @@ export default async function MemberInternshipsPage() {
         const activityWindow = internshipActivityWindow(record, today)
         const current = record.checkIns.find((entry) => entry.weekStart.getTime() === weekStart.getTime())
         const suggestedSummary = [
-          ...record.activities.filter((entry) => entry.activityDate >= weekStart && entry.activityDate <= today)
+          ...record.activities.filter((entry) => entry.activityDate >= weekStart && entry.activityDate <= today).reverse()
             .map((entry) => `• ${entry.task ? `${entry.task.title}: ` : ""}${entry.workDone} → ${entry.outcome}`),
           ...record.tasks.filter((task) => task.progressUpdatedAt && task.progressUpdatedAt >= weekStart && task.progress)
             .map((task) => `• ${task.title}: ${task.progress}`),
@@ -153,7 +158,7 @@ export default async function MemberInternshipsPage() {
             <CardContent className="space-y-5">
               {(status === "active" || status === "ended" || record.attendance.length > 0) && (
                 <InternshipAttendance id={record.id} today={today.toISOString().slice(0, 10)} entries={record.attendance}
-                  canClock={status === "active"} canRequest={(status === "active" || status === "ended") && record.mentor?.status === "approved"}
+                  canClock={status === "active" && record.id !== activePlacement?.id} canRequest={(status === "active" || status === "ended") && record.mentor?.status === "approved"}
                   first={record.startDate.toISOString().slice(0, 10)}
                   last={(record.endDate && record.endDate < today ? record.endDate : today).toISOString().slice(0, 10)} />
               )}

@@ -16,6 +16,8 @@ import { ChangePasswordModal } from "@/components/member/change-password-modal"
 
 interface DashboardResponse {
   workspaces: MemberWorkspaces
+  upcomingEvent: { id: string; title: string; date: string } | null
+  unreadCount: number
   member: {
     membershipId: string
     membershipType: string
@@ -83,7 +85,7 @@ export default function MemberDashboard() {
     </CardContent></Card>
   }
 
-  const { member, stats, activities } = dashboardData
+  const { member, stats, activities, upcomingEvent, unreadCount } = dashboardData
   const tierInfo = getTierBenefits(member.membershipType)
   const opportunity = getOpportunityLink(member.membershipType)
   const daysUntilExpiry = Math.ceil((new Date(member.expiryDate).getTime() - Date.now()) / 86400000)
@@ -121,6 +123,24 @@ export default function MemberDashboard() {
               {renewalDue ? "Renew membership" : "View membership card"}<ArrowRight aria-hidden="true" className="h-4 w-4" />
             </Link>
           </Button>
+        </div>
+      </section>
+
+      <section aria-labelledby="dashboard-next" className="space-y-2 rounded-xl border bg-card p-4 sm:p-6">
+        <h2 id="dashboard-next" className="text-lg font-semibold">What’s new</h2>
+        <div className="grid gap-2 sm:grid-cols-3">
+          <Link href={upcomingEvent ? `/events/${upcomingEvent.id}` : "/events"} className="rounded-lg border p-3 text-sm hover:bg-muted">
+            <span className="block font-semibold">{upcomingEvent?.title ?? "Browse community events"}</span>
+            {upcomingEvent && <span className="text-muted-foreground">{formatDate.format(new Date(upcomingEvent.date))}</span>}
+          </Link>
+          <Link href="/member/notifications" className="rounded-lg border p-3 text-sm hover:bg-muted">
+            <span className="block font-semibold">Notifications</span>
+            <span className="text-muted-foreground">{unreadCount ? `${unreadCount} unread` : "You’re caught up"}</span>
+          </Link>
+          {stats.certificatesEarned > 0 && <Link href="/member/certificates" className="rounded-lg border p-3 text-sm hover:bg-muted">
+            <span className="block font-semibold">View your certificates</span>
+            <span className="text-muted-foreground">{stats.certificatesEarned} earned</span>
+          </Link>}
         </div>
       </section>
 

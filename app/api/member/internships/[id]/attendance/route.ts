@@ -3,6 +3,7 @@ import { NextResponse } from "next/server"
 import { z } from "zod"
 import { getCurrentMember } from "@/lib/member/session"
 import { internshipStatus, internshipToday } from "@/lib/internships"
+import { notifyInternshipPerson } from "@/lib/internship-notify"
 import { prisma } from "@/lib/prisma"
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
@@ -27,12 +28,12 @@ export async function POST(request: Request, { params }: { params: { id: string 
   const date = "date" in data ? new Date(data.date) : today
 
   try {
-    const error = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
       const record = await tx.internship.findFirst({
         where: { id: params.id, ...(data.action === "review" ? {
           NOT: { email }, mentor: { email: { equals: email, mode: "insensitive" }, status: "approved" },
         } : { email }) },
-        include: { application: { select: { status: true } }, mentor: { select: { status: true } } },
+        include: { application: { select: { status: true } }, mentor: { select: { status: true, email: true } } },
       })
       if (!record) return { message: "Internship not found.", status: 404 }
       const status = internshipStatus(record, today)
@@ -65,7 +66,8 @@ export async function POST(request: Request, { params }: { params: { id: string 
           return { message: "Enter a finish time after the start time and no later than now.", status: 400 }
         }
         const values = { requestedIn, requestedOut, reason: data.reason, correction: "pending", reviewNote: null, reviewedAt: null }
-        await tx.internshipAttendance.upsert({ where, create: { ...key, ...values }, update: values })
+        const saved = await tx.internshipAttendance.upsert({ where, create: { ...key, ...values }, update: values })
+        return { recipient: record.mentor.email, correctionId: saved.id }
       }
       if (data.action === "review") {
         if (entry?.correction !== "pending" || !entry.requestedIn || !entry.requestedOut) {
@@ -75,10 +77,22 @@ export async function POST(request: Request, { params }: { params: { id: string 
           correction: data.decision, reviewNote: data.note, reviewedAt: now,
           ...(data.decision === "approved" ? { clockIn: entry.requestedIn, clockOut: entry.requestedOut } : {}),
         } })
+        return { recipient: record.email, correctionId: entry.id }
       }
       return null
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
-    return error ? failure(error.message, error.status) : NextResponse.json({ success: true })
+    if (result && "message" in result && result.message) return failure(result.message, result.status)
+    if (result?.recipient && result.correctionId) {
+      const requested = data.action === "request"
+      const workspace = requested ? "/member/internships/mentor" : "/member/internships"
+      await notifyInternshipPerson(result.recipient, {
+        type: "internship_attendance",
+        title: requested ? "Attendance correction needs review" : "Attendance correction reviewed",
+        message: requested ? "An intern has requested a correction to their attendance." : "Open your attendance record to see the decision.",
+        link: `${workspace}?focus=correction-${encodeURIComponent(result.correctionId)}`,
+      })
+    }
+    return NextResponse.json({ success: true })
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2034", "P2002"].includes(error.code)) {
       return failure("Attendance changed. Refresh and try again.")
