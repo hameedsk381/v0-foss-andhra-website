@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { getPublishedPrograms } from "@/lib/published-programs"
 import ClientPage from "./ClientPage"
 import { getHomeContent } from "@/lib/site-content"
 
@@ -16,6 +17,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Home() {
-  const content = await getHomeContent()
-  return <ClientPage content={content} />
+  const [content, programs] = await Promise.all([getHomeContent(), getPublishedPrograms()])
+  return <ClientPage content={content} programs={programs} />
 }

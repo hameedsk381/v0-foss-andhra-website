@@ -34,6 +34,7 @@ export function ProgramHero({ title, description, color, logoSrc, eyebrow = "FOS
           <div className="mb-6 inline-block rounded-lg bg-white px-4 py-2.5">
             <Image
               src={logoSrc || "/placeholder.svg"}
+              unoptimized
               alt={title}
               width={220}
               height={72}

@@ -4,7 +4,8 @@ import Link from "next/link"
 import Image from "next/image"
 import { motion, useReducedMotion } from "framer-motion"
 import { ArrowRight } from "lucide-react"
-import { PROGRAMS_BY_ID, PILLARS } from "@/lib/programs"
+import { PILLARS } from "@/lib/programs"
+import type { PublishedPrograms } from "@/lib/published-programs"
 import { StaggerGroup, StaggerItem } from "@/components/motion-primitives"
 
 const team = [
@@ -14,7 +15,7 @@ const team = [
     { name: "Dinesh Dabbikar", affiliation: "Andhra Loyola College" },
 ]
 
-export default function ProgramsClient() {
+export default function ProgramsClient({ programs }: { programs: PublishedPrograms }) {
     const reduced = useReducedMotion()
 
     return (
@@ -31,7 +32,7 @@ export default function ProgramsClient() {
                         <p className="eyebrow mb-4">What we do</p>
 
                         <h1 className="max-w-2xl font-display text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
-                            Seven programmes. <span className="text-primary">One open future.</span>
+                            Open source programmes in Andhra Pradesh
                         </h1>
 
                         <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
@@ -62,7 +63,7 @@ export default function ProgramsClient() {
             {/* ══ PROGRAM CARDS — grouped by ecosystem pillar ═══ */}
             <section className="w-full section-shell bg-background">
                 <div className="app-container space-y-12">
-                    {PILLARS.map((pillar) => (
+                    {PILLARS.filter((pillar) => pillar.programs.some((id) => programs[id])).map((pillar) => (
                         <div key={pillar.id}>
                             {/* Law of proximity: the pillar label stays tight to its cards */}
                             <div className="mb-4">
@@ -73,8 +74,9 @@ export default function ProgramsClient() {
                                 className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
                                 gap={0.07}
                             >
-                                {pillar.programs.map((programId) => {
-                                    const p = PROGRAMS_BY_ID[programId]
+                                {[...pillar.programs].sort((a, b) => (programs[a]?.displayOrder ?? 0) - (programs[b]?.displayOrder ?? 0)).map((programId) => {
+                                    const p = programs[programId]
+                                    if (!p) return null
                                     const featured = p.id === "fosstar"
                                     return (
                                         <StaggerItem key={p.id}>
@@ -95,6 +97,7 @@ export default function ProgramsClient() {
                                                     )}
                                                     <Image
                                                         src={p.logo}
+                                                        unoptimized
                                                         alt={p.displayName}
                                                         width={100}
                                                         height={28}

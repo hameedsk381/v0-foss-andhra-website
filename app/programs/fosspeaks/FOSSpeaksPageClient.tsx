@@ -1,6 +1,5 @@
 "use client"
 
-import { useState, useEffect } from "react"
 import Image from "next/image"
 import { ChevronRight, Megaphone, Globe, BookOpen, Presentation, Users, Newspaper } from "lucide-react"
 import { AnimatedSection } from "@/components/ui/animated-section"
@@ -9,36 +8,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ProgramContactSection } from "@/components/program-contact-section"
 import { ProgramHero } from "@/components/program-hero"
-import { PROGRAMS_BY_ID, PROGRAM_PHOTOS } from "@/lib/programs"
+import { PROGRAM_PHOTOS } from "@/lib/programs"
+import type { PublishedProgram } from "@/lib/published-programs"
 
-interface Program {
-  title: string
-  description: string
-  tagline?: string | null
-  mission?: string | null
-  logo?: string | null
-}
-
-export default function FOSSpeaksPage() {
-  const [programData, setProgramData] = useState<Program>({
-    title: PROGRAMS_BY_ID.fosspeaks.displayName,
-    description: PROGRAMS_BY_ID.fosspeaks.description,
-    logo: PROGRAMS_BY_ID.fosspeaks.logo,
-  })
-
-  useEffect(() => {
-    fetch("/api/programs/fosspeaks")
-      .then(res => res.json())
-      .then(data => { if (data.success) setProgramData(data.data) })
-      .catch(console.error)
-  }, [])
-
+export default function FOSSpeaksPage({ programData }: { programData: PublishedProgram }) {
   return (
     <div className="flex flex-col min-h-screen">
       <ProgramHero
-        title={programData.title}
+        title={programData.displayName}
         description={programData.tagline || programData.description || "Advocacy program for free and open-source technology for society"}
-        color="#0891b2"
+        color={programData.color || "#0891b2"}
         logoSrc={programData.logo || "/logos/fosspeaks-logo.svg"}
         image={PROGRAM_PHOTOS.fosspeaks}
       />
@@ -65,13 +44,13 @@ export default function FOSSpeaksPage() {
 
             <AnimatedSection variant="fadeLeft">
               <div className="space-y-6">
-                <h2 className="font-display text-3xl font-extrabold tracking-tight text-foreground">About {programData.title}</h2>
+                <h2 className="font-display text-3xl font-extrabold tracking-tight text-foreground">About {programData.displayName}</h2>
                 {programData.mission ? (
                   <p className="text-muted-foreground">{programData.mission}</p>
                 ) : (
                   <>
                     <p className="text-muted-foreground">
-                      {programData.title} is the advocacy and public outreach arm of FOSS Andhra dedicated to promoting the adoption
+                      {programData.displayName} is the advocacy and public outreach arm of FOSS Andhra dedicated to promoting the adoption
                       and benefits of free and open-source software across society. We work to influence policy, raise
                       awareness, and foster understanding about the importance of digital freedom.
                     </p>

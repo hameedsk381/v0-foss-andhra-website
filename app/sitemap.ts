@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next"
 import { isOpeningAcceptingApplications, RESERVED_SLUGS } from "@/lib/careers"
-import { PROGRAMS } from "@/lib/programs"
+import { getPublishedPrograms } from "@/lib/published-programs"
 import { prisma } from "@/lib/prisma"
 
 export const dynamic = "force-dynamic"
@@ -11,7 +11,6 @@ const publicPaths = [
   "/careers", "/internships", "/faq", "/gallery", "/clubs", "/chapters", "/learn", "/te",
   "/contribute", "/contribute/donate", "/contribute/sponsor", "/contribute/volunteer",
   "/privacy-policy", "/terms-of-service", "/refund-policy",
-  ...PROGRAMS.map(({ slug }) => `/programs/${slug}`),
 ]
 
 async function publicRoutes(label: string, load: () => Promise<MetadataRoute.Sitemap>) {
@@ -25,6 +24,7 @@ async function publicRoutes(label: string, load: () => Promise<MetadataRoute.Sit
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const groups = await Promise.all([
+    publicRoutes("programs", async () => Object.keys(await getPublishedPrograms()).map((slug) => ({ url: `${baseUrl}/programs/${slug}` }))),
     publicRoutes("blog posts", async () => {
       const posts = await prisma.blogPost.findMany({
         where: { status: "published" },

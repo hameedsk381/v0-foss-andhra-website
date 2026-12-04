@@ -1,5 +1,8 @@
 "use client"
 
+import Link from "next/link"
+import { MediaPicker } from "@/components/admin/media-picker"
+
 import { useCallback, useEffect, useState } from "react"
 import { Plus, Save, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -85,6 +88,7 @@ export default function SiteContentPage() {
   const [home, setHome] = useState<HomeContent | null>(null)
   const [footer, setFooter] = useState<FooterContent | null>(null)
   const [saving, setSaving] = useState(false)
+  const [photoSlot, setPhotoSlot] = useState<number | "featured" | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -378,6 +382,7 @@ export default function SiteContentPage() {
           <Card>
             <CardHeader>
               <CardTitle>Community photos</CardTitle>
+              <Link href="/" target="_blank" className="text-sm text-primary underline">View homepage</Link>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="sm:col-span-2">
@@ -385,22 +390,25 @@ export default function SiteContentPage() {
                 <Input value={str(home.photosHeading)} onChange={(e) => setHome({ ...home, photosHeading: e.target.value })} />
               </div>
               <p className="text-xs text-gray-500">
-                Featured photo (large tile) + 4 small tiles. Image paths start with &quot;/&quot; — upload files in
-                Content &rarr; Media first, then paste the path here.
+                Choose a photo from the shared media library or enter an image path. Save the homepage to publish your selection.
               </p>
               <div className="grid gap-2 rounded-lg border p-3">
                 <Label>Featured photo</Label>
+                <Button type="button" variant="outline" size="sm" onClick={() => setPhotoSlot("featured")}>Choose featured photo</Button>
                 <Input placeholder="Image path" value={home.featuredPhoto.src} onChange={(e) => setHome({ ...home, featuredPhoto: { ...home.featuredPhoto, src: e.target.value } })} />
                 <Input placeholder="Title" value={home.featuredPhoto.title} onChange={(e) => setHome({ ...home, featuredPhoto: { ...home.featuredPhoto, title: e.target.value } })} />
                 <Input placeholder="Caption" value={home.featuredPhoto.sub} onChange={(e) => setHome({ ...home, featuredPhoto: { ...home.featuredPhoto, sub: e.target.value } })} />
               </div>
               {home.photos.map((p, i) => (
                 <div key={i} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[1fr_1fr_auto]">
+                  <div className="space-y-2">
+                  <Button type="button" variant="outline" size="sm" onClick={() => setPhotoSlot(i)}>Choose photo</Button>
                   <Input placeholder="Image path" value={p.src} onChange={(e) => {
                     const photos = [...home.photos]
                     photos[i] = { ...photos[i], src: e.target.value }
                     setHome({ ...home, photos })
                   }} />
+                  </div>
                   <div className="space-y-2">
                     <Input placeholder="Title" value={p.title} onChange={(e) => {
                       const photos = [...home.photos]
@@ -580,6 +588,13 @@ export default function SiteContentPage() {
           </div>
         </TabsContent>
       </Tabs>
+      <MediaPicker open={photoSlot !== null} onOpenChange={(open) => { if (!open) setPhotoSlot(null) }}
+        onSelect={(src) => setHome((current) => {
+          if (!current || photoSlot === null) return current
+          if (photoSlot === "featured") return { ...current, featuredPhoto: { ...current.featuredPhoto, src } }
+          return { ...current, photos: current.photos.map((photo, index) => index === photoSlot ? { ...photo, src } : photo) }
+        })}
+      />
     </div>
   )
 }

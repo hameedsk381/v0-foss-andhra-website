@@ -9,6 +9,7 @@ const { findMany, updatedAt } = vi.hoisted(() => ({
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+    program: { findMany: async () => [{ name: "fossync", status: "inactive" }] },
     blogPost: { findMany: async () => [{ slug: "student-guide", updatedAt }] },
     event: { findMany: async () => [{ id: "workshop", updatedAt }] },
     careerOpening: { findMany },
@@ -38,6 +39,8 @@ describe("public search discovery", () => {
       expect(entries.get(path)?.lastModified).toEqual(updatedAt)
     }
     expect(entries.has("/careers/expired")).toBe(false)
+    expect(entries.has("/programs/fossync")).toBe(false)
+    expect(entries.has("/programs/fosstar")).toBe(true)
   })
 
   it("gives all crawlers the public sitemap and excludes portal paths", () => {

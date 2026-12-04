@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation"
+import { getPublishedPrograms } from "@/lib/published-programs"
 import type { Metadata } from "next"
 import FOSStarPageClient from "./FOSStarPageClient"
 
@@ -13,6 +15,10 @@ export const metadata: Metadata = {
   },
 }
 
-export default function FOSStarPage() {
-  return <FOSStarPageClient />
+export const dynamic = "force-dynamic"
+
+export default async function FOSStarPage() {
+  const program = (await getPublishedPrograms()).fosstar
+  if (!program) notFound()
+  return <FOSStarPageClient programData={program} />
 }

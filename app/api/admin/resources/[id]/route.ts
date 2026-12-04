@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { requireAdminSessionOrKey } from "@/lib/auth/admin"
-import { RESOURCE_CATEGORIES } from "@/lib/resources"
+import { isWebResourceUrl, RESOURCE_CATEGORIES } from "@/lib/resources"
 import { logError } from "@/lib/logger"
 
 export const dynamic = "force-dynamic"
@@ -12,7 +12,7 @@ const updateSchema = z.object({
   description: z.string().trim().min(10).max(1000).optional(),
   category: z.string().refine((v) => RESOURCE_CATEGORIES.some((c) => c.value === v)).optional(),
   format: z.string().trim().max(50).optional(),
-  externalUrl: z.string().trim().url().max(500).optional(),
+  externalUrl: z.string().trim().url().max(500).refine(isWebResourceUrl, "Enter an HTTP or HTTPS URL").optional(),
   sizeLabel: z.string().trim().max(30).optional(),
   access: z.enum(["public", "members"]).optional(),
   featured: z.boolean().optional(),

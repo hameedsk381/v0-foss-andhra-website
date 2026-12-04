@@ -1,5 +1,7 @@
 "use client"
 
+import Link from "next/link"
+import { PROGRAMS } from "@/lib/programs"
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -223,6 +225,30 @@ export default function ProgramsPage() {
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
+          {PROGRAMS.some((program) => !programs.some(({ name }) => name === program.slug)) && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Programs using website defaults</CardTitle>
+                <CardDescription>Set up a program to manage its name, description, and visibility from admin.</CardDescription>
+              </CardHeader>
+              <CardContent className="divide-y">
+                {PROGRAMS.filter((program) => !programs.some(({ name }) => name === program.slug)).map((program) => (
+                  <div key={program.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <Link href={`/programs/${program.slug}`} target="_blank" className="text-sm text-primary underline">{program.displayName}</Link>
+                    <Button variant="outline" size="sm" onClick={() => {
+                      setEditingProgram(null)
+                      setFormData({
+                        name: program.slug, title: program.displayName, description: program.description,
+                        tagline: "", mission: "", color: programTypes.find(({ value }) => value === program.id)?.color ?? "#015ba7",
+                        logo: program.logo, status: "active", displayOrder: PROGRAMS.indexOf(program),
+                      })
+                      setActiveTab("edit")
+                    }}>Set up in admin</Button>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
           <div className="grid grid-cols-1 gap-4">
             {programs.map((program) => (
               <Card key={program.id}>
@@ -246,13 +272,14 @@ export default function ProgramsPage() {
                           </Badge>
                         </CardTitle>
                         <CardDescription>{program.tagline || program.name}</CardDescription>
+                        {program.status === "active" ? <Link href={`/programs/${program.name}`} target="_blank" className="text-sm text-primary underline">View on website</Link> : <p className="text-sm text-muted-foreground">Hidden from the website</p>}
                       </div>
                     </div>
                     <div className="flex gap-2">
                       <Button variant="outline" size="sm" onClick={() => handleEdit(program)}>
                         <Edit className="h-4 w-4" />
                       </Button>
-                      <Button
+                      {!PROGRAMS.some(({ slug }) => slug === program.name) && <Button
                         variant="outline"
                         size="sm"
                         onClick={() => {
@@ -261,7 +288,7 @@ export default function ProgramsPage() {
                         }}
                       >
                         <Trash2 className="h-4 w-4" />
-                      </Button>
+                      </Button>}
                     </div>
                   </div>
                 </CardHeader>

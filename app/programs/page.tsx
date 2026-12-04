@@ -1,5 +1,6 @@
 
 import { Metadata } from "next"
+import { getPublishedPrograms } from "@/lib/published-programs"
 import ProgramsClient from "./ProgramsClient"
 
 export const metadata: Metadata = {
@@ -10,6 +11,8 @@ export const metadata: Metadata = {
     alternates: { canonical: "/programs" },
 }
 
-export default function ProgramsPage() {
-    return <ProgramsClient />
+export const dynamic = "force-dynamic"
+
+export default async function ProgramsPage() {
+    return <ProgramsClient programs={await getPublishedPrograms()} />
 }

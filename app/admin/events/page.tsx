@@ -321,6 +321,7 @@ export default function EventsManagement() {
 
   const actions = (event: Event) => (
     <>
+      <Button asChild variant="ghost" size="sm"><a href={`/events/${event.id}`} target="_blank" rel="noopener noreferrer">View event</a></Button>
       <Button variant="ghost" size="sm" title="Edit" onClick={() => openEditEventDialog(event)}>
         <Edit className="h-4 w-4" />
       </Button>

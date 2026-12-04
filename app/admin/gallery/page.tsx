@@ -277,6 +277,7 @@ export default function AdminGalleryPage() {
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-3xl font-bold">Gallery Management</h1>
+          <a href="/gallery" target="_blank" rel="noopener noreferrer" className="text-sm text-primary underline">View public gallery</a>
           <p className="text-gray-600 mt-2">Manage your media library</p>
         </div>
         <Button onClick={() => setShowUploadDialog(true)}>

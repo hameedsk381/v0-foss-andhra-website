@@ -1,6 +1,5 @@
 "use client"
 
-import { useState, useEffect } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
@@ -8,32 +7,17 @@ import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Code, Github, Star, CheckCircle, Image } from "lucide-react"
 import { ProgramHero } from "@/components/program-hero"
-import { PROGRAMS_BY_ID, PROGRAM_PHOTOS } from "@/lib/programs"
+import { PROGRAM_PHOTOS } from "@/lib/programs"
+import type { PublishedProgram } from "@/lib/published-programs"
 
-interface Program {
-  title: string
-  description: string
-}
-
-export default function FOSStormPage() {
-  const [programData, setProgramData] = useState<Program>({
-    title: PROGRAMS_BY_ID.fosstorm.displayName,
-    description: PROGRAMS_BY_ID.fosstorm.description,
-  })
-
-  useEffect(() => {
-    fetch("/api/programs/fosstorm")
-      .then(res => res.json())
-      .then(data => { if (data.success) setProgramData(data.data) })
-      .catch(console.error)
-  }, [])
+export default function FOSStormPage({ programData }: { programData: PublishedProgram }) {
   return (
     <div className="flex flex-col min-h-screen">
       <ProgramHero
-        title={programData.title}
-        description={programData.description || "Community-built open source projects for Andhra Pradesh"}
-        color="#ea580c"
-        logoSrc={PROGRAMS_BY_ID.fosstorm.logo}
+        title={programData.displayName}
+        description={programData.tagline || programData.description || "Community-built open source projects for Andhra Pradesh"}
+        color={programData.color || "#ea580c"}
+        logoSrc={programData.logo}
         image={PROGRAM_PHOTOS.fosstorm}
       />
 

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { requireAdminAccess } from "@/lib/auth/admin"
+import { PROGRAMS } from "@/lib/programs"
 import { prisma } from "@/lib/prisma"
 
 export const dynamic = "force-dynamic"
@@ -121,6 +122,12 @@ export async function DELETE(request: NextRequest) {
 
     if (!id) {
       return NextResponse.json({ error: "Program ID required" }, { status: 400 })
+    }
+
+    const program = await prisma.program.findUnique({ where: { id }, select: { name: true } })
+    if (!program) return NextResponse.json({ error: "Program not found" }, { status: 404 })
+    if (PROGRAMS.some(({ slug }) => slug === program.name)) {
+      return NextResponse.json({ error: "Set the program to Inactive to hide it from the website." }, { status: 409 })
     }
 
     await prisma.program.delete({

@@ -1,6 +1,5 @@
 "use client"
 
-import { useState, useEffect } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { ChevronRight, Users, Calendar, CheckCircle, Star, Heart } from "lucide-react"
@@ -11,57 +10,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ProgramContactSection } from "@/components/program-contact-section"
 import { ProgramHero } from "@/components/program-hero"
-import { PROGRAMS_BY_ID, PROGRAM_PHOTOS } from "@/lib/programs"
+import { PROGRAM_PHOTOS } from "@/lib/programs"
+import type { PublishedProgram } from "@/lib/published-programs"
 
-interface Program {
-  id: string
-  name: string
-  title: string
-  description: string
-  tagline?: string | null
-  mission?: string | null
-  color: string
-  logo?: string | null
-  initiatives?: any[]
-  team?: any[]
-}
-
-export default function FOSStarPage() {
-  const [programData, setProgramData] = useState<Program>({
-    id: PROGRAMS_BY_ID.fosstar.id,
-    name: PROGRAMS_BY_ID.fosstar.slug,
-    title: PROGRAMS_BY_ID.fosstar.displayName,
-    description: PROGRAMS_BY_ID.fosstar.description,
-    color: PROGRAMS_BY_ID.fosstar.themeClass,
-    logo: PROGRAMS_BY_ID.fosstar.logo,
-  })
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    fetchProgramData()
-  }, [])
-
-  const fetchProgramData = async () => {
-    try {
-      const res = await fetch("/api/programs/fosstar")
-      const data = await res.json()
-      if (data.success && data.data) {
-        setProgramData(data.data)
-      }
-    } catch (error) {
-      console.error("Error fetching program data:", error)
-      // Fallback to static data if API fails
-    } finally {
-      setLoading(false)
-    }
-  }
-
+export default function FOSStarPage({ programData }: { programData: PublishedProgram }) {
   return (
     <div className="flex flex-col min-h-screen">
       <ProgramHero
-        title={programData.title}
+        title={programData.displayName}
         description={programData.tagline || programData.description || "Our flagship membership program connecting and empowering the FOSS community across Andhra Pradesh"}
-        color="#0284c7"
+        color={programData.color || "#0284c7"}
         logoSrc={programData.logo || "/logos/fosstar-logo.svg"}
         image={PROGRAM_PHOTOS.fosstar}
       />
@@ -83,18 +41,18 @@ export default function FOSStarPage() {
 
             <AnimatedSection variant="fadeLeft">
               <div className="space-y-6">
-                <h2 className="font-display text-3xl font-extrabold tracking-tight text-foreground">About {programData.title}</h2>
+                <h2 className="font-display text-3xl font-extrabold tracking-tight text-foreground">About {programData.displayName}</h2>
                 {programData.mission ? (
                   <p className="text-muted-foreground">{programData.mission}</p>
                 ) : (
                   <>
                     <p className="text-muted-foreground">
-                      {programData.title} is FOSS Andhra's comprehensive membership program designed to connect individuals, students,
+                      {programData.displayName} is FOSS Andhra's comprehensive membership program designed to connect individuals, students,
                       professionals, and institutions who share a common interest in promoting and adopting free and open
                       source software solutions.
                     </p>
                     <p className="text-muted-foreground">
-                      Through {programData.title}, we aim to build a vibrant community of FOSS enthusiasts who collaborate, learn, and
+                      Through {programData.displayName}, we aim to build a vibrant community of FOSS enthusiasts who collaborate, learn, and
                       advocate for open source adoption across educational institutions, government bodies, and society at
                       large.
                     </p>

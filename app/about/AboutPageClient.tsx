@@ -1,18 +1,20 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import ReactMarkdown from "react-markdown"
+import remarkGfm from "remark-gfm"
 import Image from "next/image"
 import Link from "next/link"
 import { motion } from "framer-motion"
 import { AnimatedSection } from "@/components/ui/animated-section"
 import { AnimatedButton } from "@/components/ui/animated-button"
+import type { PublishedProgram } from "@/lib/published-programs"
 import { LogoShowcase } from "@/components/logo-showcase"
-import { AnimatedCounter } from "@/components/motion-primitives"
 import { PageHero } from "@/components/page-hero"
 
 interface ContentData {
   title: string
   content: string
+  metaDescription: string | null
 }
 
 const leadership = [
@@ -21,50 +23,15 @@ const leadership = [
   { name: "Pity Parker", role: "Director" },
 ]
 
-export default function AboutPageClient() {
-  const [pageContent, setPageContent] = useState<ContentData | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    fetch("/api/content/about")
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) setPageContent(data.data)
-      })
-      .catch(console.error)
-      .finally(() => setLoading(false))
-  }, [])
+export default function AboutPageClient({ story, programs }: { story: ContentData | null; programs: PublishedProgram[] }) {
   return (
     <div className="flex flex-col min-h-screen">
       <PageHero
         eyebrow="Who we are"
-        title="About FOSS Andhra"
-        subtitle="Our mission, vision, and journey to build open source infrastructure across Andhra Pradesh."
+        title={story?.title || "About FOSS Andhra"}
+        subtitle={story?.metaDescription || "Our mission, vision, and journey to build open source infrastructure across Andhra Pradesh."}
         image="/stock/workshop.jpg"
       />
-
-      {/* Animated stats strip */}
-      <section className="w-full py-12 bg-background">
-        <div className="container px-4 md:px-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-0 md:divide-x divide-border">
-            {[
-              { value: 700, suffix: "+", label: "Community Members" },
-              { value: 9,   suffix: "+", label: "Campus Clubs" },
-              { value: 50,  suffix: "+", label: "Events Hosted" },
-              { value: 7,   suffix: "",  label: "Programmes" },
-            ].map(({ value, suffix, label }) => (
-              <div key={label} className="flex flex-col items-center text-center px-6">
-                <AnimatedCounter
-                  value={value}
-                  suffix={suffix}
-                  className="font-display text-5xl font-extrabold text-primary leading-none"
-                />
-                <span className="mt-2 text-sm font-medium text-muted-foreground">{label}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
       {/* About Section */}
       <section className="w-full py-12 md:py-24 bg-background">
@@ -88,13 +55,13 @@ export default function AboutPageClient() {
 
             <AnimatedSection variant="fadeLeft">
               <div className="space-y-6">
-                <h2 className="font-display text-3xl font-bold tracking-tight text-foreground">Our Story</h2>
+                {story?.content.trim() ? <div className="prose max-w-none"><ReactMarkdown remarkPlugins={[remarkGfm]}>{story.content}</ReactMarkdown></div> : <>
+                <h2 className="font-display text-3xl font-bold tracking-tight text-foreground">Our story</h2>
                 <p className="text-muted-foreground">
                   FOSS Andhra grew from a conviction that Andhra Pradesh's digital future should be built on software
                   that its citizens can inspect, modify, and own — not rented from distant corporations. What started
                   as a small circle of developers and educators in Vijayawada has expanded into a statewide network
-                  of campus clubs, community developers, and policy advocates spanning nine universities and over
-                  700 active members.
+                  of campus organisers, community developers, and open source advocates.
                 </p>
                 <p className="text-muted-foreground">
                   In 2026, that conviction matters more than ever. The tools shaping education, governance, and daily
@@ -104,6 +71,7 @@ export default function AboutPageClient() {
                   Our seven programmes address every stage of that pipeline, from a student's first Linux install to
                   a startup's first open source product.
                 </p>
+                </>}
                 <div className="pt-4">
                   <Link href="/contact">
                     <AnimatedButton className="bg-primary text-white hover:bg-primary/90">Contact Us</AnimatedButton>
@@ -115,8 +83,7 @@ export default function AboutPageClient() {
         </div>
       </section>
 
-      {/* Leadership Section */}
-      <section className="w-full py-12 md:py-24 bg-background">
+      {!story?.content.trim() && <section className="w-full py-12 md:py-24 bg-background">
         <div className="container px-4 md:px-6">
           <AnimatedSection variant="fadeUp">
             <div className="text-center mb-12">
@@ -144,7 +111,7 @@ export default function AboutPageClient() {
             ))}
           </div>
         </div>
-      </section>
+      </section>}
 
       {/* Logo Showcase Section */}
       <section className="w-full py-12 md:py-24 bg-[hsl(var(--surface-1))]">
@@ -158,7 +125,7 @@ export default function AboutPageClient() {
             </div>
           </AnimatedSection>
 
-          <LogoShowcase />
+          <LogoShowcase programs={programs} />
         </div>
       </section>
 

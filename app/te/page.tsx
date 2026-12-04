@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
-import { PROGRAMS } from "@/lib/programs"
+import { getPublishedPrograms } from "@/lib/published-programs"
 import { te } from "@/lib/i18n/te"
 import { Card, CardContent } from "@/components/ui/card"
 
@@ -12,7 +12,11 @@ export const metadata: Metadata = {
   alternates: { canonical: "/te" },
 }
 
-export default function TeluguLandingPage() {
+export const dynamic = "force-dynamic"
+
+export default async function TeluguLandingPage() {
+  const programs = Object.values(await getPublishedPrograms())
+    .sort((a, b) => a.displayOrder - b.displayOrder)
   return (
     <div lang={te.lang}>
       {/* Hero */}
@@ -57,7 +61,7 @@ export default function TeluguLandingPage() {
         <h2 className="text-2xl font-bold sm:text-3xl">{te.programsHeading}</h2>
         <p className="mt-2 text-gray-600">{te.programsSubtitle}</p>
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          {PROGRAMS.map((program) => (
+          {programs.map((program) => (
             <Card key={program.id} className="transition-shadow hover:shadow-md">
               <CardContent className="p-5">
                 <h3 className="font-semibold text-primary">

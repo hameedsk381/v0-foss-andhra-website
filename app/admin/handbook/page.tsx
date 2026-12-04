@@ -75,6 +75,13 @@ const entries: HandbookEntry[] = [
     ],
   },
   {
+    icon: FileText,
+    adminPath: "/admin/resources",
+    title: "Resource Library",
+    controls: "Member guides and downloadable resources, including audience and publishing status.",
+    publicPaths: [{ label: "Public resources", href: "/resources" }, { label: "Member resources", href: "/member/resources" }],
+  },
+  {
     icon: FolderTree,
     adminPath: "/admin/programs",
     title: "Programs",
@@ -83,7 +90,7 @@ const entries: HandbookEntry[] = [
       { label: "Programs listing", href: "/programs" },
       { label: "Each programme's page", href: "/programs" },
     ],
-    notes: "Each programme page falls back to hardcoded content if nothing is saved here, so the site never shows a blank page.",
+    notes: "Each built-in program is shown until an admin record sets its visibility. Inactive records hide it from the homepage, Programs list, and program page.",
   },
   {
     icon: ImageIcon,
@@ -118,8 +125,8 @@ const entries: HandbookEntry[] = [
 ]
 
 const notCmsDriven = [
-  "Homepage and its animated sections",
-  "Navigation bar and footer",
+  "Homepage layout and animation",
+  "Main navigation",
   "Design system, colors, and fonts",
 ]
 

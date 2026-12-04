@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation"
+import { getPublishedPrograms } from "@/lib/published-programs"
 import type { Metadata } from "next"
 import FOSStormPageClient from "./FOSStormPageClient"
 
@@ -13,6 +15,10 @@ export const metadata: Metadata = {
   },
 }
 
-export default function FOSStormPage() {
-  return <FOSStormPageClient />
+export const dynamic = "force-dynamic"
+
+export default async function FOSStormPage() {
+  const program = (await getPublishedPrograms()).fosstorm
+  if (!program) notFound()
+  return <FOSStormPageClient programData={program} />
 }

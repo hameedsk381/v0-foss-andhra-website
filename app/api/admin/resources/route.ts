@@ -3,7 +3,7 @@ import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { requireAdminSessionOrKey } from "@/lib/auth/admin"
 import { slugify } from "@/lib/careers"
-import { RESOURCE_CATEGORIES } from "@/lib/resources"
+import { isWebResourceUrl, RESOURCE_CATEGORIES } from "@/lib/resources"
 import { logError } from "@/lib/logger"
 
 export const dynamic = "force-dynamic"
@@ -13,7 +13,7 @@ const resourceSchema = z.object({
   description: z.string().trim().min(10).max(1000),
   category: z.string().refine((v) => RESOURCE_CATEGORIES.some((c) => c.value === v), "Unknown category"),
   format: z.string().trim().max(50).optional(),
-  externalUrl: z.string().trim().url("Enter a valid URL").max(500),
+  externalUrl: z.string().trim().url("Enter a valid URL").max(500).refine(isWebResourceUrl, "Enter an HTTP or HTTPS URL"),
   sizeLabel: z.string().trim().max(30).optional(),
   access: z.enum(["public", "members"]).default("public"),
   featured: z.boolean().default(false),

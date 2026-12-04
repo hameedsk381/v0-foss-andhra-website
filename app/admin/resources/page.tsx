@@ -1,5 +1,10 @@
 "use client"
 
+import Link from "next/link"
+import ContentManagement from "../content/content-management"
+import { useSearchParams } from "next/navigation"
+import { Suspense } from "react"
+
 import { useAdminPermissions } from "@/components/admin/permissions"
 
 import { useCallback, useEffect, useState } from "react"
@@ -44,7 +49,22 @@ const emptyForm = {
   status: "draft",
 }
 
-export default function AdminResourcesPage() {
+export default function ResourcesPage() {
+  return <Suspense fallback={<p>Loading resource library…</p>}><ResourceLibrary /></Suspense>
+}
+
+function ResourceLibrary() {
+  const guides = useSearchParams().get("view") !== "downloads"
+  return <div className="space-y-4">
+    <nav aria-label="Resource type" className="flex flex-wrap items-center gap-2">
+      <Button asChild variant={guides ? "outline" : "default"}><Link href="/admin/resources?view=downloads" aria-current={!guides ? "page" : undefined}>Downloadable resources</Link></Button>
+      <Button asChild variant={guides ? "default" : "outline"}><Link href="/admin/resources" aria-current={guides ? "page" : undefined}>Member guides</Link></Button>
+    </nav>
+    {guides ? <ContentManagement memberResources /> : <DownloadableResources />}
+  </div>
+}
+
+function DownloadableResources() {
   const { canDelete } = useAdminPermissions()
   const { toast } = useToast()
   const [items, setItems] = useState<ResourceItem[]>([])
@@ -144,8 +164,8 @@ export default function AdminResourcesPage() {
         <div>
           <h1 className="text-2xl font-bold">Resource Library</h1>
           <p className="text-sm text-gray-600">
-            Manage the public resource library at fossap.in/resources. Items link to hosted files (GitHub, Drive, CDN) —
-            upload binaries elsewhere and paste the URL.
+            Publish links to hosted files for everyone or for active members.
+            Use restricted sharing on the file host for private documents.
           </p>
         </div>
         <Button onClick={openNew}>
@@ -182,7 +202,10 @@ export default function AdminResourcesPage() {
                         {i.featured && <Star className="h-3 w-3 text-yellow-500" />}
                         {i.title}
                       </div>
-                      <div className="text-xs text-gray-500">/resources#{i.slug}</div>
+                      {i.status === "published" && <div className="flex flex-wrap gap-3 text-xs text-primary">
+                        <Link className="underline" href={`/resources#${i.slug}`} target="_blank">View public listing</Link>
+                        <Link className="underline" href={`/member/resources#download-${i.slug}`} target="_blank">View in member portal</Link>
+                      </div>}
                     </td>
                     <td className="p-3">{resourceCategoryLabel(i.category)}</td>
                     <td className="p-3">{i.access === "members" ? <Badge variant="outline">Members</Badge> : <Badge variant="secondary">Public</Badge>}</td>

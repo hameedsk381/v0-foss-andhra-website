@@ -56,7 +56,7 @@ export default async function ResourcesPage() {
             {items
               .filter((i) => i.category === category)
               .map((item) => (
-                <Card key={item.id} className="flex flex-col">
+                <Card key={item.id} id={item.slug} className="scroll-mt-20 flex flex-col">
                   <CardContent className="flex flex-1 flex-col gap-3 p-5">
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="font-semibold leading-snug">{item.title}</h3>
@@ -75,7 +75,7 @@ export default async function ResourcesPage() {
                       </div>
                       {item.access === "members" ? (
                         <Link
-                          href="/membership"
+                          href={`/member/resources#download-${item.slug}`}
                           className="flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
                         >
                           <Lock className="h-3.5 w-3.5" /> Members only

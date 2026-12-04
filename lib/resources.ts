@@ -20,3 +20,5 @@ export const RESOURCE_ACCESS = [
 
 export const resourceAccessLabel = (access: string) =>
   RESOURCE_ACCESS.find((a) => a.value === access)?.label ?? access
+
+export const isWebResourceUrl = (url: string) => /^https?:\/\//i.test(url)

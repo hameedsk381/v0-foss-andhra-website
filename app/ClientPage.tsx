@@ -13,7 +13,8 @@ import {
   MapPin,
   Users,
 } from "lucide-react"
-import { PROGRAMS_BY_ID, type ProgramId } from "@/lib/programs"
+import type { ProgramId } from "@/lib/programs"
+import type { PublishedPrograms } from "@/lib/published-programs"
 import type { HomeContent } from "@/lib/site-content"
 import { cn } from "@/lib/utils"
 import { SkipLink } from "@/components/skip-link"
@@ -61,7 +62,7 @@ const stagger = (d = 0.06) => ({
 
 /* ── Component ────────────────────────────────────────── */
 
-export default function Home({ content }: { content: HomeContent }) {
+export default function Home({ content, programs }: { content: HomeContent; programs: PublishedPrograms }) {
   const reduced = useReducedMotion()
   const from = (p: object) => (reduced ? {} : p)
   const { openings, loading: openingsLoading } = useOpenings()
@@ -201,7 +202,7 @@ export default function Home({ content }: { content: HomeContent }) {
             </div>
 
             <div className="space-y-10">
-              {PROGRAM_GROUPS.map((group) => (
+              {PROGRAM_GROUPS.filter(({ ids }) => ids.some((id) => programs[id])).map((group) => (
                 <div key={group.label}>
                   {/* Law of proximity: each group label sits tight above its cards */}
                   <h3 className="mb-4 text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">
@@ -214,8 +215,9 @@ export default function Home({ content }: { content: HomeContent }) {
                     whileInView="visible"
                     viewport={{ once: true, margin: "-60px" }}
                   >
-                    {group.ids.map((id) => {
-                      const p = PROGRAMS_BY_ID[id]
+                    {[...group.ids].sort((a, b) => (programs[a]?.displayOrder ?? 0) - (programs[b]?.displayOrder ?? 0)).map((id) => {
+                      const p = programs[id]
+                      if (!p) return null
                       const featured = p.id === "fosstar"
                       return (
                         <motion.div key={p.id} variants={fadeUp}>
@@ -237,6 +239,7 @@ export default function Home({ content }: { content: HomeContent }) {
                               )}
                               <Image
                                 src={p.logo}
+                                unoptimized
                                 alt={p.displayName}
                                 width={100}
                                 height={28}

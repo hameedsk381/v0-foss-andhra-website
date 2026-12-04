@@ -1,6 +1,5 @@
 "use client"
 
-import { useState, useEffect } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
@@ -8,32 +7,17 @@ import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Lightbulb, DollarSign, Rocket, CheckCircle, Award, Image } from "lucide-react"
 import { ProgramHero } from "@/components/program-hero"
-import { PROGRAMS_BY_ID, PROGRAM_PHOTOS } from "@/lib/programs"
+import { PROGRAM_PHOTOS } from "@/lib/programs"
+import type { PublishedProgram } from "@/lib/published-programs"
 
-interface Program {
-  title: string
-  description: string
-}
-
-export default function FOSStartPage() {
-  const [programData, setProgramData] = useState<Program>({
-    title: PROGRAMS_BY_ID.fosstart.displayName,
-    description: PROGRAMS_BY_ID.fosstart.description,
-  })
-
-  useEffect(() => {
-    fetch("/api/programs/fosstart")
-      .then(res => res.json())
-      .then(data => { if (data.success) setProgramData(data.data) })
-      .catch(console.error)
-  }, [])
+export default function FOSStartPage({ programData }: { programData: PublishedProgram }) {
   return (
     <div className="flex flex-col min-h-screen">
       <ProgramHero
-        title={programData.title}
-        description={programData.description || "Seed funding and mentorship for open source founders"}
-        color="#dc2626"
-        logoSrc={PROGRAMS_BY_ID.fosstart.logo}
+        title={programData.displayName}
+        description={programData.tagline || programData.description || "Seed funding and mentorship for open source founders"}
+        color={programData.color || "#dc2626"}
+        logoSrc={programData.logo}
         image={PROGRAM_PHOTOS.fosstart}
       />
 

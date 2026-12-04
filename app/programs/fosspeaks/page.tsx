@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation"
+import { getPublishedPrograms } from "@/lib/published-programs"
 import type { Metadata } from "next"
 import FOSSpeaksPageClient from "./FOSSpeaksPageClient"
 
@@ -13,6 +15,10 @@ export const metadata: Metadata = {
   },
 }
 
-export default function FOSSpeaksPage() {
-  return <FOSSpeaksPageClient />
+export const dynamic = "force-dynamic"
+
+export default async function FOSSpeaksPage() {
+  const program = (await getPublishedPrograms()).fosspeaks
+  if (!program) notFound()
+  return <FOSSpeaksPageClient programData={program} />
 }

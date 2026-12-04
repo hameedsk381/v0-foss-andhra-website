@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
+import { getCurrentMember } from "@/lib/member/session"
 import { prisma } from "@/lib/prisma"
+import { isWebResourceUrl } from "@/lib/resources"
 import { logError } from "@/lib/logger"
 
 export const dynamic = "force-dynamic"
@@ -11,8 +13,11 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
       where: { id: params.id },
       select: { id: true, externalUrl: true, status: true, access: true },
     })
-    if (!item || item.status !== "published") {
+    if (!item || item.status !== "published" || !isWebResourceUrl(item.externalUrl)) {
       return NextResponse.json({ success: false, error: "Resource not found" }, { status: 404 })
+    }
+    if (item.access === "members" && !(await getCurrentMember())?.active) {
+      return NextResponse.json({ success: false, error: "Active membership required" }, { status: 403 })
     }
     await prisma.resourceItem.update({
       where: { id: item.id },

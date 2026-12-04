@@ -1,16 +1,10 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { PROGRAMS } from "@/lib/programs"
+import type { PublishedProgram } from "@/lib/published-programs"
 import { FloatingLogo } from "./floating-logo"
 
-export function LogoShowcase() {
-  const programs = PROGRAMS.map((program, index) => ({
-    id: program.id,
-    title: program.displayName,
-    logo: program.logo,
-    delay: 0.1 * (index + 1),
-  }))
+export function LogoShowcase({ programs }: { programs: PublishedProgram[] }) {
 
   return (
     <motion.div
@@ -30,12 +24,12 @@ export function LogoShowcase() {
         </motion.h2>
 
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8 items-center justify-items-center">
-          {programs.map((program) => (
+          {programs.map((program, index) => (
             <FloatingLogo
               key={program.id}
               src={program.logo}
-              alt={`${program.title} Logo`}
-              delay={program.delay}
+              alt={`${program.displayName} Logo`}
+              delay={0.1 * (index + 1)}
               className="max-w-[200px]"
             />
           ))}

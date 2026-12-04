@@ -32,7 +32,7 @@ export function FloatingLogo({ src, alt, width = 150, height = 60, className = "
           ease: "easeInOut",
         }}
       >
-        <Image src={src || "/placeholder.svg"} alt={alt} width={width} height={height} className="h-auto w-auto" />
+        <Image unoptimized src={src || "/placeholder.svg"} alt={alt} width={width} height={height} className="h-auto w-auto" />
       </motion.div>
     </motion.div>
   )

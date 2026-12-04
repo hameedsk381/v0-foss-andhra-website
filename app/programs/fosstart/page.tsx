@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation"
+import { getPublishedPrograms } from "@/lib/published-programs"
 import type { Metadata } from "next"
 import FOSStartPageClient from "./FOSStartPageClient"
 
@@ -13,6 +15,10 @@ export const metadata: Metadata = {
   },
 }
 
-export default function FOSStartPage() {
-  return <FOSStartPageClient />
+export const dynamic = "force-dynamic"
+
+export default async function FOSStartPage() {
+  const program = (await getPublishedPrograms()).fosstart
+  if (!program) notFound()
+  return <FOSStartPageClient programData={program} />
 }

@@ -1,4 +1,6 @@
 import type { Metadata } from "next"
+import { getPublishedPrograms } from "@/lib/published-programs"
+import { getPublishedPage } from "@/lib/published-page"
 import AboutPageClient from "./AboutPageClient"
 
 export const metadata: Metadata = {
@@ -9,6 +11,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/about" },
 }
 
-export default function AboutPage() {
-  return <AboutPageClient />
+export const dynamic = "force-dynamic"
+
+export default async function AboutPage() {
+  const [story, programs] = await Promise.all([getPublishedPage("about"), getPublishedPrograms()])
+  return <AboutPageClient story={story} programs={Object.values(programs)} />
 }

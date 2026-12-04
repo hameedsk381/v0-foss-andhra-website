@@ -1,6 +1,5 @@
 "use client"
 
-import { useState, useEffect } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { motion } from "framer-motion"
@@ -13,50 +12,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ProgramContactSection } from "@/components/program-contact-section"
 import { ProgramHero } from "@/components/program-hero"
 import { BookOpen } from "lucide-react"
-import { PROGRAMS_BY_ID, PROGRAM_PHOTOS } from "@/lib/programs"
+import { PROGRAM_PHOTOS } from "@/lib/programs"
+import type { PublishedProgram } from "@/lib/published-programs"
 
-interface Program {
-  id: string
-  name: string
-  title: string
-  description: string
-  tagline?: string | null
-  mission?: string | null
-  color: string
-  logo?: string | null
-}
-
-export default function FOSServePage() {
-  const [programData, setProgramData] = useState<Program>({
-    name: PROGRAMS_BY_ID.fosserve.slug,
-    title: PROGRAMS_BY_ID.fosserve.displayName,
-    description: PROGRAMS_BY_ID.fosserve.description,
-    color: "#7c3aed",
-    logo: PROGRAMS_BY_ID.fosserve.logo,
-  } as any)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    fetchProgramData()
-  }, [])
-
-  const fetchProgramData = async () => {
-    try {
-      const res = await fetch("/api/programs/fosserve")
-      const data = await res.json()
-      if (data.success && data.data) {
-        setProgramData(data.data)
-      }
-    } catch (error) {
-      console.error("Error fetching program data:", error)
-    } finally {
-      setLoading(false)
-    }
-  }
+export default function FOSServePage({ programData }: { programData: PublishedProgram }) {
   return (
     <main className="min-h-screen">
       <ProgramHero
-        title={programData.title}
+        title={programData.displayName}
         description={programData.tagline || programData.description || "Promoting open-source solutions in education and governance to enhance digital infrastructure and services."}
         color={programData.color || "#7c3aed"}
         logoSrc={programData.logo || "/logos/fosserve-logo.png"}
@@ -89,19 +52,19 @@ export default function FOSServePage() {
 
               <AnimatedSection variant="fadeLeft">
                 <div className="space-y-6">
-                  <h2 className="text-3xl font-bold tracking-tighter text-foreground">About {programData.title}</h2>
+                  <h2 className="text-3xl font-bold tracking-tighter text-foreground">About {programData.displayName}</h2>
                   {programData.mission ? (
                     <p className="text-muted-foreground">{programData.mission}</p>
                   ) : (
                     <>
                       <p className="text-muted-foreground">
-                        {programData.title} is our dedicated program focused on promoting and implementing open source solutions in
+                        {programData.displayName} is our dedicated program focused on promoting and implementing open source solutions in
                         educational institutions, government bodies, and the broader society. We believe that open source
                         software offers numerous advantages including cost-effectiveness, transparency, customizability, and
                         security.
                       </p>
                       <p className="text-muted-foreground">
-                        Through {programData.title}, we work closely with schools, colleges, universities, and government departments
+                        Through {programData.displayName}, we work closely with schools, colleges, universities, and government departments
                         to help them transition to open source alternatives, providing training, support, and custom
                         implementation services.
                       </p>

@@ -6,16 +6,17 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Users, GraduationCap, CheckCircle, CalendarDays, Image } from "lucide-react"
 import { ProgramHero } from "@/components/program-hero"
-import { PROGRAMS_BY_ID, PROGRAM_PHOTOS } from "@/lib/programs"
+import { PROGRAM_PHOTOS } from "@/lib/programs"
+import type { PublishedProgram } from "@/lib/published-programs"
 
-export default function FOSSynCPage({ title, description }: { title: string; description: string }) {
+export default function FOSSynCPage({ programData }: { programData: PublishedProgram }) {
   return (
     <div className="flex flex-col min-h-screen">
       <ProgramHero
-        title={title}
-        description={description}
-        color="#16a34a"
-        logoSrc={PROGRAMS_BY_ID.fossync.logo}
+        title={programData.displayName}
+        description={programData.tagline || programData.description}
+        color={programData.color || "#16a34a"}
+        logoSrc={programData.logo}
         image={PROGRAM_PHOTOS.fossync}
       />
 
@@ -49,9 +50,7 @@ export default function FOSSynCPage({ title, description }: { title: string; des
 
               <h2 className="text-xl font-bold mt-8 mb-3">Mission</h2>
               <p>
-                To empower students as confident leaders in the open source movement by providing resources,
-                mentorship, and real contribution opportunities — building a vibrant, self-sustaining FOSS community
-                on every campus in Andhra Pradesh.
+                {programData.mission || "Help students build sustainable campus open source communities through resources, mentorship, and contribution opportunities."}
               </p>
             </div>
 

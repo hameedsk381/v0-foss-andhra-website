@@ -378,7 +378,7 @@ export default function BlogManagement() {  const [posts, setPosts] = useState<B
 
   const actions = (post: BlogPost) => (
     <>
-      <Button variant="ghost" size="sm" title="View" onClick={() => window.open(`/blog/${post.slug}`, "_blank")}>
+      <Button variant="ghost" size="sm" disabled={post.status !== "published"} title={post.status === "published" ? "View on website" : "Publish to make visible"} onClick={() => window.open(`/blog/${post.slug}`, "_blank", "noopener,noreferrer")}>
         <Eye className="h-4 w-4" />
       </Button>
       <Button variant="ghost" size="sm" title="Edit" onClick={() => openEditPostDialog(post)}>

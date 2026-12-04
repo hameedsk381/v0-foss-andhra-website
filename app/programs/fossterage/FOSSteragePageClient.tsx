@@ -1,6 +1,5 @@
 "use client"
 
-import { useState, useEffect } from "react"
 import Image from "next/image"
 import { ChevronRight, Database, Server, Book, Brain, Share2, Users } from "lucide-react"
 import { AnimatedSection } from "@/components/ui/animated-section"
@@ -9,36 +8,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ProgramContactSection } from "@/components/program-contact-section"
 import { ProgramHero } from "@/components/program-hero"
-import { PROGRAMS_BY_ID, PROGRAM_PHOTOS } from "@/lib/programs"
+import { PROGRAM_PHOTOS } from "@/lib/programs"
+import type { PublishedProgram } from "@/lib/published-programs"
 
-interface Program {
-  title: string
-  description: string
-  tagline?: string | null
-  mission?: string | null
-  logo?: string | null
-}
-
-export default function FOSSteragePage() {
-  const [programData, setProgramData] = useState<Program>({
-    title: PROGRAMS_BY_ID.fossterage.displayName,
-    description: PROGRAMS_BY_ID.fossterage.description,
-    logo: PROGRAMS_BY_ID.fossterage.logo,
-  })
-
-  useEffect(() => {
-    fetch("/api/programs/fossterage")
-      .then(res => res.json())
-      .then(data => { if (data.success) setProgramData(data.data) })
-      .catch(console.error)
-  }, [])
-
+export default function FOSSteragePage({ programData }: { programData: PublishedProgram }) {
   return (
     <div className="flex flex-col min-h-screen">
       <ProgramHero
-        title={programData.title}
+        title={programData.displayName}
         description={programData.tagline || programData.description || "Repository of knowledge bases for researchers and data scientists"}
-        color="#2563eb"
+        color={programData.color || "#2563eb"}
         logoSrc={programData.logo || "/logos/fossterage-logo.svg"}
         image={PROGRAM_PHOTOS.fossterage}
       />
@@ -65,13 +44,13 @@ export default function FOSSteragePage() {
 
             <AnimatedSection variant="fadeLeft">
               <div className="space-y-6">
-                <h2 className="font-display text-3xl font-extrabold tracking-tight text-foreground">About {programData.title}</h2>
+                <h2 className="font-display text-3xl font-extrabold tracking-tight text-foreground">About {programData.displayName}</h2>
                 {programData.mission ? (
                   <p className="text-muted-foreground">{programData.mission}</p>
                 ) : (
                   <>
                     <p className="text-muted-foreground">
-                      {programData.title} is a specialized program by FOSS Andhra dedicated to creating and maintaining comprehensive
+                      {programData.displayName} is a specialized program by FOSS Andhra dedicated to creating and maintaining comprehensive
                       knowledge repositories for researchers, data scientists, and the general public. Our mission is to
                       democratize access to data and information through open-source solutions.
                     </p>

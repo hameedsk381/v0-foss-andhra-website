@@ -319,7 +319,7 @@ export default function CareersAdminPage() {
                       {o.featured && <Badge>Featured</Badge>}
                     </div>
                     <p className="text-sm text-gray-500">
-                      /careers/{o.slug} · {o._count?.CareerApplication ?? 0} application(s)
+                      {o._count?.CareerApplication ?? 0} application(s) · {o.status === "draft" ? "Hidden from the website" : <a href={`/careers/${o.slug}`} target="_blank" rel="noopener noreferrer" className="text-primary underline">View opening</a>}
                     </p>
                   </div>
                   {canEdit && <div className="flex shrink-0 gap-2">

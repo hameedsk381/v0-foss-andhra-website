@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation"
+import { getPublishedPrograms } from "@/lib/published-programs"
 import type { Metadata } from "next"
 import FOSServePageClient from "./FOSServePageClient"
 
@@ -14,6 +16,10 @@ export const metadata: Metadata = {
   },
 }
 
-export default function FOSServePage() {
-  return <FOSServePageClient />
+export const dynamic = "force-dynamic"
+
+export default async function FOSServePage() {
+  const program = (await getPublishedPrograms()).fosserve
+  if (!program) notFound()
+  return <FOSServePageClient programData={program} />
 }
