@@ -3,6 +3,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { CheckCircle2, Circle } from "lucide-react"
 import { prisma } from "@/lib/prisma"
+import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { levelBadgeClass, levelLabel } from "@/lib/learning"
@@ -45,6 +46,7 @@ export default async function TrackPage({ params }: { params: { track: string } 
     : new Set<string>()
 
   const totalMin = track.LearningLesson.reduce((s, l) => s + l.durationMin, 0)
+  const nextLesson = track.LearningLesson.find((lesson) => !completedLessonIds.has(lesson.id))
   const doneCount = track.LearningLesson.filter((l) => completedLessonIds.has(l.id)).length
 
   return (
@@ -75,6 +77,14 @@ export default async function TrackPage({ params }: { params: { track: string } 
         </div>
       )}
 
+      {nextLesson ? (
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <Button asChild><Link href={`/learn/${track.slug}/${nextLesson.slug}`}>{doneCount ? "Continue learning" : "Start course"}</Link></Button>
+          <span className="text-sm text-muted-foreground">{nextLesson.title}</span>
+        </div>
+      ) : track.LearningLesson.length > 0 ? (
+        <p className="mt-5 font-semibold text-primary">Course complete. Revisit any lesson below.</p>
+      ) : <p className="mt-5 text-sm text-muted-foreground">Lessons are coming soon.</p>}
       <div className="mt-8 space-y-3">
         {track.LearningLesson.map((lesson, index) => {
           const done = completedLessonIds.has(lesson.id)
@@ -112,10 +122,10 @@ export default async function TrackPage({ params }: { params: { track: string } 
 
       {!member && (
         <p className="mt-6 text-sm text-gray-600">
-          <Link href="/login" className="font-semibold text-primary hover:underline">
+          <Link href={`/login?${new URLSearchParams({ callbackUrl: `/learn/${track.slug}` })}`} className="font-semibold text-primary hover:underline">
             Sign in
           </Link>{" "}
-          with your FOSStar membership to mark lessons complete and keep your progress.
+          with your member account to mark lessons complete and keep your progress.
         </p>
       )}
     </div>

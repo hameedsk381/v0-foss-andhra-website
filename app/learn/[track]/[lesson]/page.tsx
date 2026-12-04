@@ -1,14 +1,28 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import ReactMarkdown from "react-markdown"
+import { isValidElement, type ReactNode } from "react"
+import ReactMarkdown, { type Components } from "react-markdown"
 import remarkGfm from "remark-gfm"
 import rehypeRaw from "rehype-raw"
 import { prisma } from "@/lib/prisma"
 import { getCurrentMember } from "@/lib/member/session"
+import { LessonCodeBlock } from "./lesson-code-block"
 import { LessonCompleteButton } from "./complete-button"
 
 export const dynamic = "force-dynamic"
+
+const lessonMarkdown: Components = {
+  pre({ node, children, ...props }) {
+    if (!isValidElement<{ className?: string; children?: ReactNode }>(children) ||
+        children.type !== "code" || typeof children.props.children !== "string") {
+      return <pre {...props}>{children}</pre>
+    }
+
+    const language = /(?:^|\s)language-([\w+-]+)(?:\s|$)/.exec(children.props.className ?? "")?.[1]
+    return <LessonCodeBlock code={children.props.children.replace(/\r?\n$/, "")} language={language} />
+  },
+}
 
 async function getLesson(trackSlug: string, lessonSlug: string) {
   const track = await prisma.learningTrack.findUnique({
@@ -45,7 +59,7 @@ export default async function LessonPage({ params }: { params: { track: string; 
     ? new Set(
         (
           await prisma.learningProgress.findMany({
-            where: { memberId: member.id },
+            where: { memberId: member.id, lessonId: lesson.id },
             select: { lessonId: true },
           })
         ).map((r) => r.lessonId),
@@ -75,8 +89,8 @@ export default async function LessonPage({ params }: { params: { track: string; 
         {lesson.summary && <p className="mt-3 text-gray-600">{lesson.summary}</p>}
       </header>
 
-      <div className="mt-8 prose prose-zinc dark:prose-invert max-w-none prose-headings:font-display prose-headings:tracking-tight prose-h2:text-2xl prose-h3:text-xl prose-p:leading-7 prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-blockquote:border-l-primary prose-blockquote:bg-primary/[0.06] prose-blockquote:py-1 prose-blockquote:pr-4 prose-code:rounded prose-code:bg-muted prose-code:px-1.5 prose-code:font-normal prose-code:before:content-none prose-code:after:content-none prose-pre:bg-foreground prose-img:rounded-lg prose-img:shadow-md">
-        <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>
+      <div className="mt-8 prose prose-zinc dark:prose-invert max-w-none prose-headings:font-display prose-headings:tracking-tight prose-h2:text-2xl prose-h3:text-xl prose-p:leading-7 prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-blockquote:border-l-primary prose-blockquote:bg-primary/[0.06] prose-blockquote:py-1 prose-blockquote:pr-4 prose-code:rounded prose-code:bg-muted prose-code:px-1.5 prose-code:font-normal prose-code:before:content-none prose-code:after:content-none prose-img:rounded-lg prose-img:shadow-md">
+        <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]} components={lessonMarkdown}>
           {lesson.content}
         </ReactMarkdown>
       </div>
@@ -86,6 +100,7 @@ export default async function LessonPage({ params }: { params: { track: string; 
           lessonId={lesson.id}
           initiallyCompleted={completedLessonIds.has(lesson.id)}
           signedIn={Boolean(member)}
+          lessonPath={`/learn/${track.slug}/${lesson.slug}`}
         />
         <div className="flex gap-3 text-sm">
           {prev && (
@@ -104,13 +119,9 @@ export default async function LessonPage({ params }: { params: { track: string; 
         </div>
       </div>
 
-      <div className="mt-8 rounded-lg border bg-muted/40 p-5 text-sm text-gray-600">
-        Finished this track?{" "}
-        <Link href="/certificates" className="font-semibold text-primary hover:underline">
-          FOSS Andhra certificates
-        </Link>{" "}
-        are issued for internships, workshops and events — check what you can earn next.
-      </div>
+      {!next && <div className="mt-8 rounded-lg border bg-muted/40 p-5 text-sm text-muted-foreground">
+        Reached the last lesson? <Link href={`/learn/${track.slug}`} className="font-semibold text-primary hover:underline">Review your course progress</Link>.
+      </div>}
     </div>
   )
 }

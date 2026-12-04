@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic"
 export const metadata: Metadata = {
   title: "Learning Hub — Free Open Source Courses",
   description:
-    "Free structured learning tracks from FOSS Andhra: Git and GitHub basics, Linux, and making your first open source contribution. Built for students across Andhra Pradesh.",
+    "Free structured learning tracks from FOSS Andhra: Git and GitHub basics and making your first open source contribution. Built for students across Andhra Pradesh.",
   alternates: { canonical: "/learn" },
 }
 
@@ -21,16 +21,17 @@ export default async function LearnPage() {
       where: { status: "published" },
       orderBy: [{ order: "asc" }, { createdAt: "desc" }],
       include: {
-        LearningLesson: { where: { status: "published" }, orderBy: { order: "asc" }, select: { id: true, durationMin: true } },
+        LearningLesson: { where: { status: "published" }, orderBy: { order: "asc" }, select: { id: true, slug: true, durationMin: true } },
       },
     }),
     getCurrentMember(),
   ])
 
-  let completedCount = 0
-  if (member) {
-    completedCount = await prisma.learningProgress.count({ where: { memberId: member.id } })
-  }
+  const progress = member ? await prisma.learningProgress.findMany({
+    where: { memberId: member.id, LearningLesson: { status: "published", LearningTrack: { status: "published" } } },
+    select: { lessonId: true },
+  }) : []
+  const completed = new Set(progress.map(({ lessonId }) => lessonId))
 
   return (
     <div className="container mx-auto max-w-5xl px-4 py-12">
@@ -38,18 +39,19 @@ export default async function LearnPage() {
         <p className="text-sm font-semibold uppercase tracking-wide text-primary">FOSS Andhra Learning Hub</p>
         <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Learn open source, free, at your pace</h1>
         <p className="mx-auto mt-3 max-w-2xl text-gray-600">
-          Short, practical tracks that take you from installing Linux to making your first real open source
-          contribution. Written for students in Andhra Pradesh — no prior experience needed.
+          Start with Git, GitHub, and your first open source contribution. The lessons are free and written for beginners.
         </p>
         {member && (
           <p className="mt-4 text-sm text-gray-700">
-            Signed in as <strong>{member.name}</strong> — {completedCount} lesson{completedCount === 1 ? "" : "s"} completed so far.
+            Signed in as <strong>{member.name}</strong> — {completed.size} lesson{completed.size === 1 ? "" : "s"} completed so far.
           </p>
         )}
       </div>
 
       <div className="mt-10 grid gap-4 sm:grid-cols-2">
         {tracks.map((track) => {
+          const next = track.LearningLesson.find((lesson) => !completed.has(lesson.id))
+          const doneCount = track.LearningLesson.filter((lesson) => completed.has(lesson.id)).length
           const totalMin = track.LearningLesson.reduce((s, l) => s + l.durationMin, 0)
           return (
             <Card key={track.id} className="flex flex-col transition-shadow hover:shadow-md">
@@ -71,9 +73,13 @@ export default async function LearnPage() {
                   <span>
                     {track.LearningLesson.length} lessons · ~{totalMin >= 60 ? `${Math.round(totalMin / 60)} h` : `${totalMin} min`}
                   </span>
-                  <Link href={`/learn/${track.slug}`} className="font-semibold text-primary hover:underline">
-                    Start learning →
-                  </Link>
+                  {next ? (
+                    <Link href={`/learn/${track.slug}/${next.slug}`} className="font-semibold text-primary hover:underline">
+                      {doneCount > 0 ? "Continue learning" : "Start learning"} →
+                    </Link>
+                  ) : track.LearningLesson.length > 0 ? (
+                    <Link href={`/learn/${track.slug}`} className="font-semibold text-primary hover:underline">Review course →</Link>
+                  ) : <span>Lessons coming soon</span>}
                 </div>
               </CardContent>
             </Card>
@@ -92,14 +98,13 @@ export default async function LearnPage() {
         <div className="mt-10 rounded-lg border bg-muted/40 p-6 text-center">
           <h2 className="text-lg font-semibold">Track your progress with FOSStar membership</h2>
           <p className="mx-auto mt-2 max-w-xl text-sm text-gray-600">
-            Reading is free for everyone. FOSStar members can mark lessons complete, keep their progress, and earn
-            certificates for finishing tracks.
+            Reading is free for everyone. Sign in with your member account to mark lessons complete and resume your progress.
           </p>
           <div className="mt-4 flex justify-center gap-3 text-sm">
             <Link href="/membership" className="font-semibold text-primary hover:underline">
               Join FOSStar
             </Link>
-            <Link href="/login" className="font-semibold text-primary hover:underline">
+            <Link href="/login?callbackUrl=/learn" className="font-semibold text-primary hover:underline">
               Sign in
             </Link>
           </div>

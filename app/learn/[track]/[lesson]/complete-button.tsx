@@ -9,10 +9,12 @@ export function LessonCompleteButton({
   lessonId,
   initiallyCompleted,
   signedIn,
+  lessonPath,
 }: {
   lessonId: string
   initiallyCompleted: boolean
   signedIn: boolean
+  lessonPath: string
 }) {
   const router = useRouter()
   const [completed, setCompleted] = useState(initiallyCompleted)
@@ -21,7 +23,7 @@ export function LessonCompleteButton({
 
   const toggle = async () => {
     if (!signedIn) {
-      router.push("/login")
+      router.push(`/login?${new URLSearchParams({ callbackUrl: lessonPath })}`)
       return
     }
     setBusy(true)
@@ -52,7 +54,7 @@ export function LessonCompleteButton({
           </>
         ) : (
           <>
-            <Circle className="mr-2 h-4 w-4" /> Mark as complete
+            <Circle className="mr-2 h-4 w-4" /> {signedIn ? "Mark as complete" : "Sign in to save progress"}
           </>
         )}
       </Button>

@@ -18,7 +18,7 @@ export async function GET() {
     if (!member) return NextResponse.json({ success: true, data: { lessonIds: [] } })
 
     const rows = await prisma.learningProgress.findMany({
-      where: { memberId: member.id },
+      where: { memberId: member.id, LearningLesson: { status: "published", LearningTrack: { status: "published" } } },
       select: { lessonId: true },
     })
     return NextResponse.json({ success: true, data: { lessonIds: rows.map((r) => r.lessonId) } })
@@ -33,10 +33,10 @@ export async function POST(request: NextRequest) {
   try {
     const member = await getCurrentMember()
     if (!member) {
-      return NextResponse.json({ success: false, error: "Sign in with your FOSStar membership to track progress." }, { status: 401 })
+      return NextResponse.json({ success: false, error: "Sign in with your member account to track progress." }, { status: 401 })
     }
 
-    const parsed = toggleSchema.safeParse(await request.json())
+    const parsed = toggleSchema.safeParse(await request.json().catch(() => null))
     if (!parsed.success) {
       return NextResponse.json({ success: false, error: "Invalid input" }, { status: 400 })
     }
@@ -44,9 +44,9 @@ export async function POST(request: NextRequest) {
 
     const lesson = await prisma.learningLesson.findUnique({
       where: { id: lessonId },
-      select: { id: true, status: true },
+      select: { id: true, status: true, LearningTrack: { select: { status: true } } },
     })
-    if (!lesson || lesson.status !== "published") {
+    if (!lesson || lesson.status !== "published" || lesson.LearningTrack.status !== "published") {
       return NextResponse.json({ success: false, error: "Lesson not found" }, { status: 404 })
     }
 
