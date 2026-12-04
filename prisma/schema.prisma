@@ -681,6 +681,7 @@ model Internship {
   activities      InternshipActivity[]
   tasks           InternshipTask[]
   attendance      InternshipAttendance[]
+  reminders       InternshipReminder[]
   projects        InternshipProjectMember[]
   recommendedAt   DateTime?
   completedAt     DateTime?
@@ -691,6 +692,18 @@ model Internship {
   @@index([email])
   @@index([startDate])
   @@index([mentorId])
+}
+
+model InternshipReminder {
+  internshipId    String
+  internship      Internship @relation(fields: [internshipId], references: [id], onDelete: Cascade)
+  kind            String
+  period          DateTime   @db.Date
+  portalCreatedAt DateTime?
+  emailLeaseUntil DateTime?
+  emailSentAt     DateTime?
+
+  @@id([internshipId, kind, period])
 }
 
 model InternshipActivity {

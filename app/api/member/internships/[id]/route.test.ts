@@ -4,7 +4,7 @@ import { GET as getActivityHistory } from "./activity/route"
 
 const mocks = vi.hoisted(() => ({
   member: vi.fn(), internship: vi.fn(), update: vi.fn(), checkIn: vi.fn(), upsert: vi.fn(), feedback: vi.fn(),
-  activity: vi.fn(), history: vi.fn(),
+  activity: vi.fn(), history: vi.fn(), today: vi.fn(),
 }))
 vi.mock("@/lib/member/session", () => ({ getCurrentMember: mocks.member }))
 vi.mock("@/lib/prisma", () => ({
@@ -18,7 +18,7 @@ vi.mock("@/lib/logger", () => ({ logError: vi.fn() }))
 vi.mock("@/lib/internship-notify", () => ({ notifyInternshipPerson: vi.fn() }))
 vi.mock("@/lib/internships", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/internships")>()),
-  internshipToday: () => new Date("2026-12-01T00:00:00.000Z"),
+  internshipToday: mocks.today,
 }))
 
 const record = { id: "internship", startDate: new Date("2026-11-01"), endDate: null, application: null }
@@ -34,6 +34,7 @@ beforeEach(() => {
   mocks.member.mockResolvedValue({ email: "Member@example.test", name: "Member" })
   mocks.internship.mockResolvedValue(record)
   mocks.upsert.mockResolvedValue({ id: "check-in" })
+  mocks.today.mockReturnValue(new Date("2026-12-01"))
 })
 
 describe("internship check-ins", () => {
@@ -51,6 +52,19 @@ describe("internship check-ins", () => {
     mocks.checkIn.mockResolvedValue({ feedbackAt: new Date() })
     expect((await patch(checkIn)).status).toBe(409)
     expect(mocks.upsert).not.toHaveBeenCalled()
+  })
+
+  it("allows a missed final-week check-in on Monday only", async () => {
+    mocks.internship.mockResolvedValue({ ...record, endDate: new Date("2026-12-04") })
+    mocks.today.mockReturnValue(new Date("2026-12-07"))
+    expect((await patch(checkIn)).status).toBe(200)
+    expect(mocks.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      where: { internshipId_weekStart: { internshipId: record.id, weekStart: new Date("2026-11-30") } },
+    }))
+    expect((await patch({ ...checkIn, weekStart: "2026-12-07" })).status).toBe(409)
+    mocks.today.mockReturnValue(new Date("2026-12-08"))
+    expect((await patch(checkIn)).status).toBe(409)
+    expect(mocks.upsert).toHaveBeenCalledTimes(1)
   })
 
   it("keeps check-ins closed when a cancelled internship has no linked application", async () => {

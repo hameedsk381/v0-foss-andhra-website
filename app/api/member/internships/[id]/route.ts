@@ -3,6 +3,7 @@ import { NextResponse } from "next/server"
 import { z } from "zod"
 import { internshipActivityWindow, internshipToday, internshipWeekStart } from "@/lib/internships"
 import { logError } from "@/lib/logger"
+import { internshipLateCheckInWeek, placementOverlapsWeek } from "@/lib/internship-reminder-policy"
 import { notifyInternshipPerson } from "@/lib/internship-notify"
 import { getCurrentMember } from "@/lib/member/session"
 import { prisma } from "@/lib/prisma"
@@ -90,15 +91,16 @@ export async function PATCH(request: Request, { params }: { params: { id: string
       }
 
       if (data.action === "check-in") {
-        if (data.weekStart !== weekStart.toISOString().slice(0, 10)) {
-          return { status: 409, error: "A new check-in week has started. Reload before submitting." }
-        }
-        if (record.endDate && weekStart > record.endDate) return { status: 409, error: "The final check-in week has ended" }
-        const where = { internshipId_weekStart: { internshipId: record.id, weekStart } }
+        const lateWeek = internshipLateCheckInWeek(today)
+        const submittedWeek = data.weekStart === weekStart.toISOString().slice(0, 10) ? weekStart
+          : data.weekStart === lateWeek?.toISOString().slice(0, 10) ? lateWeek : null
+        if (!submittedWeek) return { status: 409, error: "This check-in week is closed. Reload before submitting." }
+        if (!placementOverlapsWeek(record, submittedWeek)) return { status: 409, error: "This check-in week is outside your internship." }
+        const where = { internshipId_weekStart: { internshipId: record.id, weekStart: submittedWeek } }
         const existing = await tx.internshipCheckIn.findUnique({ where, select: { feedbackAt: true } })
         if (existing?.feedbackAt) return { status: 409, error: "Your mentor has reviewed this check-in" }
         const fields = { workDone: data.workDone, nextSteps: data.nextSteps, blockers: data.blockers || null }
-        const checkIn = await tx.internshipCheckIn.upsert({ where, create: { internshipId: record.id, weekStart, ...fields }, update: fields })
+        const checkIn = await tx.internshipCheckIn.upsert({ where, create: { internshipId: record.id, weekStart: submittedWeek, ...fields }, update: fields })
         return { checkInId: checkIn.id, mentorEmail: !existing && record.mentor?.status === "approved" ? record.mentor.email : null }
       }
       if (data.action === "feedback") {

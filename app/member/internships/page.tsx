@@ -4,6 +4,7 @@ import { ArrowRight, Award, CalendarDays, ClipboardList, FileText, MessageSquare
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { INTERNSHIP_REMINDER_TIMES as reminderTimes, internshipLateCheckInWeek, placementOverlapsWeek } from "@/lib/internship-reminder-policy"
 import { formatLongDate } from "@/lib/internship-offer"
 import { ACTIVITY_PAGE_SIZE, INTERNSHIP_STATUS_LABELS, internshipActivitySummary, internshipActivityWindow, internshipCheckInSummary, internshipStatus, internshipToday, internshipWeekStart } from "@/lib/internships"
 import { memberRecordEmail } from "@/lib/member/workspace-access"
@@ -52,6 +53,7 @@ export default async function MemberInternshipsPage() {
   const today = internshipToday()
   const projects = [...new Map(records.flatMap((record) => record.projects.map(({ project }) => [project.id, project] as const))).values()]
   const weekStart = internshipWeekStart(today)
+  const lateWeek = internshipLateCheckInWeek(today)
   const activePlacement = records.find((record) => internshipStatus(record, today) === "active")
   const placement = activePlacement ?? records.find((record) => internshipActivityWindow(record, today))
   const weekEnd = new Date(weekStart.getTime() + 6 * 86400000)
@@ -127,6 +129,8 @@ export default async function MemberInternshipsPage() {
         const status = internshipStatus(record, today)
         const activityWindow = internshipActivityWindow(record, today)
         const current = record.checkIns.find((entry) => entry.weekStart.getTime() === weekStart.getTime())
+        const lateReport = lateWeek && (status === "active" || status === "ended") && placementOverlapsWeek(record, lateWeek)
+          && !record.checkIns.some((entry) => entry.weekStart.getTime() === lateWeek.getTime()) ? lateWeek : null
         const suggestedSummary = [
           ...record.activities.filter((entry) => entry.activityDate >= weekStart && entry.activityDate <= today).reverse()
             .map((entry) => `• ${entry.task ? `${entry.task.title}: ` : ""}${entry.workDone} → ${entry.outcome}`),
@@ -201,6 +205,14 @@ export default async function MemberInternshipsPage() {
                   </details>}
                 </div>
               )}
+              {lateReport && (
+                <div id={`late-report-${record.id}`} tabIndex={-1} className="scroll-mt-20 border-t pt-5">
+                  <InternshipCheckIns id={record.id} entries={[]} week={formatLongDate(lateReport)}
+                    weekStart={lateReport.toISOString().slice(0, 10)} canSubmit internView late
+                    suggestedSummary={record.activities.filter((entry) => entry.activityDate >= lateReport && entry.activityDate < weekStart)
+                      .reverse().map((entry) => `• ${entry.workDone} → ${entry.outcome}`).join("\n").slice(0, 2000)} />
+                </div>
+              )}
               {(canSubmit || !!record.checkIns.length) && (
                 <div id={`reports-${record.id}`} tabIndex={-1} className="scroll-mt-20 border-t pt-5"><InternshipCheckIns id={record.id} entries={record.checkIns.map(internshipCheckInSummary)}
                   week={formatLongDate(weekStart)} weekStart={weekStart.toISOString().slice(0, 10)}
@@ -227,6 +239,10 @@ export default async function MemberInternshipsPage() {
       })}
       <section aria-labelledby="internship-updates" className="space-y-3 rounded-xl border bg-card p-4 sm:p-6">
         <h2 id="internship-updates" className="text-lg font-semibold">Internship updates</h2>
+        <p className="text-sm text-muted-foreground">
+          Reminder times are in IST. On working days, we check for a clock-in at {reminderTimes.clockIn} and a daily log at {reminderTimes.dailyReport}.
+          If you clocked in, we check for a clock-out at {reminderTimes.clockOut}. Weekly check-ins are due before Monday starts. Overdue check-ins can be submitted on Monday.
+        </p>
         {updates.length > 0 && <ul className="divide-y">
           {updates.map((update) => (
             <li key={update.id}>

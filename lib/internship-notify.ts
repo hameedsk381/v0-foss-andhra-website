@@ -11,16 +11,20 @@ const escape = (value: string) => value.replace(/[&<>"']/g, (character) => (
 ))
 const messageCooldown = 15 * 60 * 1000
 
-async function deliver(email: string, userId: string | undefined, notice: Notice, sendMail = true) {
+export async function sendInternshipNoticeEmail(email: string, notice: Notice, action = "Open FOSS Andhra") {
   const url = `${baseUrl()}${notice.link}`
-  const actions = []
-  if (userId) actions.push(prisma.notification.create({ data: { userId, ...notice } }))
-  if (sendMail) actions.push(sendEmail({
+  return sendEmail({
     to: email,
     subject: notice.title,
-    html: `<p>${escape(notice.message)}</p><p><a href="${escape(url)}">Open FOSS Andhra</a></p>`,
-    text: `${notice.message}\n\nOpen FOSS Andhra: ${url}`,
-  }))
+    html: `<p>${escape(notice.message)}</p><p><a href="${escape(url)}">${escape(action)}</a></p>`,
+    text: `${notice.message}\n\n${action}: ${url}`,
+  })
+}
+
+async function deliver(email: string, userId: string | undefined, notice: Notice, sendMail = true) {
+  const actions = []
+  if (userId) actions.push(prisma.notification.create({ data: { userId, ...notice } }))
+  if (sendMail) actions.push(sendInternshipNoticeEmail(email, notice))
   if (sendMail && userId && process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
     actions.push(sendPushToUser(userId, {
       title: "FOSS Andhra Internships",

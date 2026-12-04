@@ -63,7 +63,7 @@ export function InternshipAttendance({ id, today, entries, canClock, canRequest,
   }
 
   return (
-    <section id={compact ? undefined : `attendance-${id}`} tabIndex={compact ? undefined : -1} aria-labelledby={`attendance-title-${compact ? "today-" : ""}${id}`} className="scroll-mt-20 space-y-3 rounded-xl border bg-card p-4">
+    <section id={`${compact ? "clock" : "attendance"}-${id}`} tabIndex={-1} aria-labelledby={`attendance-title-${compact ? "today-" : ""}${id}`} className="scroll-mt-20 space-y-3 rounded-xl border bg-card p-4">
       <h3 id={`attendance-title-${compact ? "today-" : ""}${id}`} className="text-lg font-semibold">{compact ? "Clock in or out" : "Attendance"}</h3>
       {canClock && <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-primary/5 p-3">
         <div>

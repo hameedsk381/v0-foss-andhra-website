@@ -3,8 +3,9 @@ import { redirect } from "next/navigation"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { internshipReminderWindow, placementOverlapsWeek } from "@/lib/internship-reminder-policy"
 import { formatLongDate } from "@/lib/internship-offer"
-import { ACTIVITY_PAGE_SIZE, INTERNSHIP_STATUS_LABELS, internshipActivitySummary, internshipCheckInSummary, internshipStatus, internshipToday, internshipWeekStart } from "@/lib/internships"
+import { ACTIVITY_PAGE_SIZE, INTERNSHIP_STATUS_LABELS, internshipActivitySummary, internshipCheckInSummary, internshipStatus, internshipWeekStart } from "@/lib/internships"
 import { getCurrentMember } from "@/lib/member/session"
 import { prisma } from "@/lib/prisma"
 import { InternshipCheckIns } from "../check-ins"
@@ -38,7 +39,7 @@ export default async function InternshipMentorPage() {
       projects: { include: { project: { include: { milestones: { orderBy: { dueDate: "asc" } } } } } },
     },
   })
-  const today = internshipToday()
+  const { today, previousWeek } = internshipReminderWindow(new Date())
   const projects = [...new Map(records.flatMap((record) => record.projects.map(({ project }) => [project.id, project] as const))).values()]
   const weekStart = internshipWeekStart(today).toISOString().slice(0, 10)
   const reviewable = records.filter((record) => ["active", "ended"].includes(internshipStatus(record, today)))
@@ -57,7 +58,9 @@ export default async function InternshipMentorPage() {
     .filter((entry) => !entry.feedbackAt)
     .map((entry) => ({ ...entry, name: record.name })))
     .sort((a, b) => +a.updatedAt - +b.updatedAt)
-  const queueCount = pending.length + taskQueue.length + blockedTasks.length + attendanceQueue.length
+  const missedReports = reviewable.filter((record) => placementOverlapsWeek(record, previousWeek)
+    && !record.checkIns.some((entry) => entry.weekStart.getTime() === previousWeek.getTime()))
+  const queueCount = pending.length + taskQueue.length + blockedTasks.length + attendanceQueue.length + missedReports.length
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
@@ -73,6 +76,16 @@ export default async function InternshipMentorPage() {
       <Card>
         <CardHeader><CardTitle>Review queue · {queueCount}</CardTitle><a href="#assigned-interns" className="text-sm text-primary underline">Jump to assigned interns</a></CardHeader>
         <CardContent>
+          {missedReports.length > 0 && (
+            <section aria-label="Missed weekly check-ins" className="mb-4 rounded-lg border p-3">
+              <p className="font-semibold">Missed check-ins for the week of {formatLongDate(previousWeek)}</p>
+              <ul className="mt-2 divide-y">
+                {missedReports.map((record) => <li key={record.id} className="py-2 text-sm">
+                  <Link href={`#placement-${record.id}`} className="text-primary underline">{record.name}</Link>
+                </li>)}
+              </ul>
+            </section>
+          )}
           {blockedTasks.length > 0 && <ul aria-label="Blocked tasks" className="mb-3 divide-y">
             {blockedTasks.map((task) => <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
               <div className="min-w-0"><p className="break-words"><strong>{task.title}</strong> · {task.intern}</p>

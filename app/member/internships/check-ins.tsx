@@ -15,7 +15,7 @@ export interface CheckInSummary {
   feedbackBy: string | null
 }
 
-export function InternshipCheckIns({ id, entries, week, weekStart, current, canSubmit, canReview, recommended, internView, suggestedSummary, suggestedBlockers }: {
+export function InternshipCheckIns({ id, entries, week, weekStart, current, canSubmit, canReview, recommended, internView, suggestedSummary, suggestedBlockers, late }: {
   id: string
   entries: CheckInSummary[]
   week?: string
@@ -27,6 +27,7 @@ export function InternshipCheckIns({ id, entries, week, weekStart, current, canS
   internView?: boolean
   suggestedSummary?: string
   suggestedBlockers?: string
+  late?: boolean
 }) {
   const router = useRouter()
   const [pending, setPending] = useState(false)
@@ -60,7 +61,7 @@ export function InternshipCheckIns({ id, entries, week, weekStart, current, canS
 
   return (
     <section className="space-y-3">
-      <h3 className="font-semibold">Weekly check-ins</h3>
+      <h3 className="font-semibold">{late ? "Submit last week’s check-in" : "Weekly check-ins"}</h3>
       {latestFeedback && (
         <aside className="space-y-1 rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm" aria-label="Latest mentor feedback">
           <p className="font-semibold text-primary">Latest mentor feedback</p>
@@ -74,11 +75,11 @@ export function InternshipCheckIns({ id, entries, week, weekStart, current, canS
           const form = new FormData(event.currentTarget)
           void save({ action: "check-in", weekStart, workDone: form.get("workDone"), nextSteps: form.get("nextSteps"), blockers: form.get("blockers") }, "Check-in saved.")
         }}>
-          <p className="text-sm font-semibold">Week of {week}</p>
+          <p className="text-sm font-semibold">Week of {week}{late && " · Late submission available Monday (IST)"}</p>
           {internView && <p className="text-sm text-muted-foreground">{current ? "Submitted. You can edit this report until your mentor reviews it." : suggestedSummary ? "We’ve added this week’s work. Review and edit the summary before submitting." : "Summarize this week’s progress for your mentor."}</p>}
           <div className="space-y-1 text-sm">
-            <label htmlFor={`report-work-${id}`}>Work done</label>
-            <Textarea id={`report-work-${id}`} name="workDone"
+            <label htmlFor={`report-work-${id}-${weekStart ?? "review"}`}>Work done</label>
+            <Textarea id={`report-work-${id}-${weekStart ?? "review"}`} name="workDone"
               value={workDraft && workDraft.week === weekStart ? workDraft.value : current?.workDone ?? suggestedSummary ?? ""}
               onChange={(event) => setWorkDraft({ week: weekStart, value: event.target.value })}
               required maxLength={2000} rows={suggestedSummary && !current ? 5 : 3} />
