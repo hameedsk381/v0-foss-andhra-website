@@ -30,7 +30,7 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://fossap.in"
 export async function generateMetadata({ params }: BlogPostPageProps): Promise<Metadata> {
   try {
     const postRaw = await prisma.blogPost.findUnique({
-      where: { slug: params.slug },
+      where: { slug: params.slug, status: "published" },
       include: {
         BlogCategory: true,
         Admin: {
@@ -61,7 +61,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   let postRaw = null
   try {
     postRaw = await prisma.blogPost.findUnique({
-      where: { slug: params.slug },
+      where: { slug: params.slug, status: "published" },
       include: {
         BlogCategory: true,
         Admin: {
