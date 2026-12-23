@@ -61,7 +61,6 @@ export function OpeningsPopup({ openings }: { openings: PublicOpening[] }) {
     <Dialog open={open} onOpenChange={(next) => (next ? setOpen(true) : close())}>
       <DialogContent className={hasInternships ? "max-h-[90vh] max-w-xl overflow-y-auto" : "max-w-md"}>
         <DialogHeader>
-          <p className="eyebrow">We&apos;re hiring</p>
           <DialogTitle className="font-display text-2xl">
             {openings.length} open {openings.length === 1 ? "position" : "positions"} at FOSS Andhra
           </DialogTitle>

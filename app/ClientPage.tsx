@@ -50,6 +50,10 @@ const PROGRAM_GROUPS: { label: string; ids: ProgramId[] }[] = [
 
 /* ── Animation helper ─────────────────────────────────── */
 
+/* One heading, body and small size below the hero. */
+const H2 = "font-display text-3xl font-bold leading-tight text-foreground text-balance sm:text-4xl"
+const TEXT_LINK = "inline-flex min-h-11 items-center gap-2 text-base font-semibold text-primary underline-offset-4 hover:underline"
+
 const fadeUp = {
   hidden: { opacity: 0, y: 16 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] as const } },
@@ -81,75 +85,59 @@ export default function Home({ content, programs }: { content: HomeContent; prog
 
       <div className="flex flex-col min-h-screen">
 
-        {/* ══ HERO — flat, two-column ═══════════════════════ */}
-        <section id="main-content" className="w-full site-hero-surface border-b border-border py-10 sm:py-14">
-          <div className="app-container grid gap-8 md:grid-cols-2 md:items-center md:gap-12">
-            <motion.div
-              initial={from({ opacity: 0, y: 16 })}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <p className="eyebrow mb-4">{content.heroEyebrow}</p>
+        {/* ══ HERO — full-width headline over a wide photo stage ══ */}
+        <section id="main-content" className="w-full site-hero-surface border-b border-border pt-12 sm:pt-20">
+          <motion.div
+            className="app-container flex flex-col items-center text-center"
+            initial={from({ y: 16 })}
+            animate={{ y: 0 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <h1 className="max-w-6xl font-display text-[clamp(2.75rem,7vw,6.5rem)] font-bold leading-[0.98] tracking-[-0.04em] text-foreground">
+              {content.heroTitle} <span className="text-primary">{content.heroTitleHighlight}</span>
+            </h1>
+            <p className="mt-6 max-w-[58ch] text-base leading-relaxed text-muted-foreground">{content.heroSubtitle}</p>
+            <div className="mt-7 flex flex-col items-center gap-x-6 gap-y-2 sm:flex-row">
+              <Link href={content.heroCtaPrimaryHref} className="cta-primary">
+                {content.heroCtaPrimaryLabel} <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link href={content.heroCtaSecondaryHref} className={TEXT_LINK}>
+                {content.heroCtaSecondaryLabel}
+              </Link>
+            </div>
+          </motion.div>
 
-              <h1 className="max-w-2xl font-display text-4xl font-semibold leading-tight tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-                {content.heroTitle}{" "}
-                <span className="text-primary">{content.heroTitleHighlight}</span>
-              </h1>
-
-              <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-                {content.heroSubtitle}
-              </p>
-
-              <div className="flex flex-wrap gap-4 mt-6">
-                <Link href={content.heroCtaPrimaryHref} className="cta-primary w-full sm:w-auto">
-                  {content.heroCtaPrimaryLabel} <ArrowRight className="h-4 w-4" />
-                </Link>
-                <Link href={content.heroCtaSecondaryHref} className="cta-secondary w-full sm:w-auto">
-                  {content.heroCtaSecondaryLabel}
-                </Link>
-              </div>
-
-              {content.stats.length > 0 && <div className="mt-6 overflow-hidden rounded-lg border border-border bg-border">
-                <dl className="grid grid-cols-2 gap-px sm:flex sm:[&>div]:flex-1">
-                  {content.stats.map(({ value, label }, i) => (
-                    <div key={label} className={cn("bg-card px-3.5 py-3", i === 0 && "bg-primary/5")}>
-                      <dd className="text-lg font-bold leading-tight text-foreground">{value}</dd>
-                      <dt className="mt-0.5 text-xs text-muted-foreground">{label}</dt>
-                    </div>
-                  ))}
-                </dl>
-              </div>}
-            </motion.div>
-
-            <motion.div
-              className="relative aspect-[4/3] overflow-hidden rounded-lg border border-border"
-              initial={from({ opacity: 0, y: 16 })}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <Image
-                src={content.heroImage}
-                alt="FOSS Andhra community summit"
-                fill
-                priority
-                quality={90}
-                className="object-cover object-center"
-              />
-            </motion.div>
+          <div className="app-container mt-10 pb-6 sm:mt-14 sm:pb-10">
+            <div className="relative aspect-[4/3] overflow-hidden rounded-lg sm:aspect-[21/9]">
+              <Image src={content.heroImage} alt="FOSS Andhra community summit" fill priority quality={90} sizes="(min-width: 1280px) 1200px, 100vw" className="object-cover object-center" />
+            </div>
           </div>
         </section>
 
-        {/* ══ CAMPUS TICKER ══════════════════════════════════ */}
-        {content.campusNames.length > 0 && <div className="w-full border-b border-border bg-background py-3.5 overflow-hidden" aria-label="Approved FOSSynC campuses">
-          <div className="ticker-track">
-            {[...content.campusNames, ...content.campusNames].map((name, i) => (
-              <span key={i} className="text-xs font-semibold text-muted-foreground uppercase tracking-[0.14em] shrink-0 px-5 inline-flex items-center gap-5">
-                {name}
-                <span className="inline-block w-1 h-1 rounded-full bg-border" aria-hidden="true" />
-              </span>
-            ))}
-          </div>
-        </div>}
+        {/* ══ NUMBERS AND CAMPUSES ═══════════════════════════ */}
+        {(content.stats.length > 0 || content.campusNames.length > 0) && (
+          <section className="w-full border-b border-border bg-background py-8" aria-label="Community at a glance">
+            <div className="app-container">
+              {content.stats.length > 0 && (
+                <dl className="grid grid-cols-2 gap-6 sm:flex sm:justify-between">
+                  {content.stats.map(({ value, label }) => (
+                    <div key={label} className="flex flex-col-reverse text-center">
+                      <dt className="text-sm text-muted-foreground">{label}</dt>
+                      <dd className="font-display text-3xl font-bold tabular-nums text-foreground">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {content.campusNames.length > 0 && (
+                <ul className="mt-6 flex flex-wrap justify-center gap-x-8 gap-y-2 text-sm text-muted-foreground" aria-label="Approved FOSSynC campuses">
+                  {content.campusNames.map((name) => (
+                    <li key={name}>{name}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+        )}
 
         {/* ══ OPENINGS — careers & internships ═══════════════ */}
         <OpeningsSection openings={openings} loading={openingsLoading} />
@@ -166,175 +154,109 @@ export default function Home({ content, programs }: { content: HomeContent; prog
         {/* ══ GOALS ══════════════════════════════════════════ */}
         <section className="w-full section-shell">
           <div className="app-container">
-            <p className="eyebrow mb-6">{content.aboutEyebrow}</p>
-            <p className="max-w-2xl text-lg leading-relaxed text-foreground sm:text-xl">
-              {content.aboutLead}
-            </p>
-
-            <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-3">
+            <h2 className={cn(H2, "max-w-4xl")}>{content.aboutLead}</h2>
+            <div className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-3">
               {content.goals.map((goal) => (
-                <div key={goal.number}>
-                  <p className="text-xs font-bold uppercase tracking-widest text-primary mb-2">Goals {goal.number}</p>
-                  <h3 className="font-display text-lg font-bold text-foreground mb-2">{goal.title}</h3>
-                  <p className="text-sm leading-relaxed text-muted-foreground">{goal.description}</p>
+                <div key={goal.number} className="border-t border-border pt-5">
+                  <h3 className="mb-2 font-display text-base font-bold text-foreground">{goal.title}</h3>
+                  <p className="text-base leading-relaxed text-muted-foreground">{goal.description}</p>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* ══ PROGRAMS — flat cards ══════════════════════════ */}
+        {/* ══ PROGRAMS ═══════════════════════════════════════ */}
         <section className="w-full site-section-cool section-shell border-y border-border">
           <div className="app-container">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10">
-              <div>
-                <p className="eyebrow mb-2">What we do</p>
-                <h2 className="font-display text-3xl sm:text-4xl font-bold text-foreground leading-tight">
-                  {content.programsHeading}
-                </h2>
-              </div>
-              <Link
-                href="/programs"
-                className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-lg border border-border px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted sm:self-end"
-              >
-                All programmes <ArrowRight className="h-3.5 w-3.5" />
+            <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <h2 className={H2}>{content.programsHeading}</h2>
+              <Link href="/programs" className={TEXT_LINK}>
+                All programmes <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
 
-            <div className="space-y-10">
+            <div className="space-y-12">
               {PROGRAM_GROUPS.filter(({ ids }) => ids.some((id) => programs[id])).map((group) => (
-                <div key={group.label}>
-                  {/* Law of proximity: each group label sits tight above its cards */}
-                  <h3 className="mb-4 text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">
-                    {group.label}
-                  </h3>
-                  <motion.div
-                    className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
-                    variants={stagger()}
-                    initial="hidden"
-                    whileInView="visible"
-                    viewport={{ once: true, margin: "-60px" }}
-                  >
+                <div key={group.label} className="grid gap-4 lg:grid-cols-[14rem_1fr]">
+                  <h3 className="pt-5 font-display text-base font-bold text-foreground">{group.label}</h3>
+                  <motion.ul variants={stagger()} initial={reduced ? false : "hidden"} whileInView="visible" viewport={{ once: true, margin: "-60px" }}>
                     {[...group.ids].sort((a, b) => (programs[a]?.displayOrder ?? 0) - (programs[b]?.displayOrder ?? 0)).map((id) => {
                       const p = programs[id]
                       if (!p) return null
-                      const featured = p.id === "fosstar"
                       return (
-                        <motion.div key={p.id} variants={fadeUp}>
-                          {/* Law of similarity: one card recipe everywhere; Von Restorff: the
-                              membership entry is the only ringed card and carries the tag. */}
-                          <Link href={`/programs/${p.slug}`} className="group block h-full">
-                            <div
-                              className={cn(
-                                "relative h-full rounded-lg border bg-card p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md",
-                                featured
-                                  ? "border-primary/40 ring-1 ring-primary/15 hover:border-primary/60"
-                                  : "border-border hover:border-primary/40",
-                              )}
-                            >
-                              {featured && (
-                                <span className="absolute right-4 top-4 rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
-                                  Start here
-                                </span>
-                              )}
-                              <Image
-                                src={p.logo}
-                                unoptimized
-                                alt={p.displayName}
-                                width={100}
-                                height={28}
-                                className="h-7 w-auto object-contain mb-4"
-                              />
-                              <h4 className="font-display font-semibold text-foreground text-lg mb-1.5">
+                        <motion.li key={p.id} variants={fadeUp} className="border-t border-border">
+                          <Link href={`/programs/${p.slug}`} className="group flex flex-col gap-3 py-5 sm:flex-row sm:items-center sm:gap-6">
+                            <span className="flex w-32 shrink-0 items-center">
+                              <Image src={p.logo} unoptimized alt="" width={100} height={28} className="h-7 w-auto object-contain" />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block font-display text-base font-bold text-foreground group-hover:text-primary">
                                 {p.displayName}
-                              </h4>
-                              <p className="text-sm text-muted-foreground leading-relaxed line-clamp-2">
-                                {p.description}
-                              </p>
-                              <div className="flex items-center gap-1 mt-4 text-primary text-sm font-semibold group-hover:gap-2 transition-all">
-                                Learn more <ArrowRight className="h-3.5 w-3.5" />
-                              </div>
-                            </div>
+                                {p.id === "fosstar" && <span className="ml-2 font-normal text-primary">Start here</span>}
+                              </span>
+                              <span className="line-clamp-2 block max-w-[65ch] text-base text-muted-foreground">{p.description}</span>
+                            </span>
+                            <ArrowRight className="hidden h-5 w-5 shrink-0 text-primary transition-transform duration-200 group-hover:translate-x-1 sm:block" />
                           </Link>
-                        </motion.div>
+                        </motion.li>
                       )
                     })}
-                  </motion.div>
+                  </motion.ul>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* ══ EVENTS TEASER — flat ═══════════════════════════ */}
+        {/* ══ EVENTS ═════════════════════════════════════════ */}
         <section className="w-full section-shell">
-          <div className="app-container">
-            <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-10">
-              <div className="max-w-xl">
-                <p className="eyebrow mb-5">Events</p>
-                <h2 className="font-display text-3xl sm:text-4xl font-bold text-foreground leading-tight text-balance">
-                  {content.eventsHeading}
-                </h2>
-                <p className="mt-4 text-muted-foreground text-lg leading-relaxed">
-                  {content.eventsSubtitle}
-                </p>
-                <div className="flex gap-4 mt-8 flex-wrap">
-                  <Link href={content.eventsPrimaryHref} className="cta-primary w-full sm:w-auto">
-                    {content.eventsPrimaryLabel} <ArrowRight className="h-4 w-4" />
-                  </Link>
-                  <Link href={content.eventsSecondaryHref} className="cta-secondary w-full sm:w-auto">
-                    {content.eventsSecondaryLabel}
-                  </Link>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 w-full max-w-sm">
-                {content.eventTypes.map(({ icon, title, description }) => {
-                  const Icon = iconFor(icon)
-                  return (
-                    <div key={title} className="flex items-center gap-4 rounded-lg border border-border bg-card px-5 py-4">
-                      <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                        <Icon className="h-5 w-5 text-primary" />
-                      </div>
-                      <div>
-                        <p className="font-semibold text-foreground text-sm">{title}</p>
-                        <p className="text-muted-foreground text-xs mt-0.5">{description}</p>
-                      </div>
-                    </div>
-                  )
-                })}
+          <div className="app-container grid gap-10 lg:grid-cols-2 lg:gap-16">
+            <div className="max-w-xl">
+              <h2 className={H2}>{content.eventsHeading}</h2>
+              <p className="mt-4 text-base leading-relaxed text-muted-foreground">{content.eventsSubtitle}</p>
+              <div className="mt-7 flex flex-col items-start gap-x-6 gap-y-2 sm:flex-row sm:items-center">
+                <Link href={content.eventsPrimaryHref} className="cta-primary">
+                  {content.eventsPrimaryLabel} <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link href={content.eventsSecondaryHref} className={TEXT_LINK}>
+                  {content.eventsSecondaryLabel}
+                </Link>
               </div>
             </div>
+
+            <ul className="divide-y divide-border border-y border-border">
+              {content.eventTypes.map(({ icon, title, description }) => {
+                const Icon = iconFor(icon)
+                return (
+                  <li key={title} className="flex gap-4 py-5">
+                    <Icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                    <div>
+                      <p className="text-base font-bold text-foreground">{title}</p>
+                      <p className="text-base text-muted-foreground">{description}</p>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
           </div>
         </section>
 
         {/* ══ COMMUNITY PHOTOS ══════════════════════════════ */}
         <section className="w-full site-section-cool section-shell border-y border-border">
           <div className="app-container">
-            <div className="mb-8">
-              <p className="eyebrow mb-2">Community in action</p>
-              <h2 className="font-display text-3xl sm:text-4xl font-bold text-foreground">
-                {content.photosHeading}
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-              <div className="group col-span-2 row-span-2 relative rounded-lg border border-border overflow-hidden" style={{ aspectRatio: "4/3" }}>
-                <Image src={content.featuredPhoto.src} alt={content.featuredPhoto.title} fill className="object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
-                <div className="absolute bottom-0 left-0 right-0 bg-background/90 p-4">
-                  <p className="text-foreground font-display font-bold">{content.featuredPhoto.title}</p>
-                  <p className="text-muted-foreground text-sm mt-0.5">{content.featuredPhoto.sub}</p>
-                </div>
-              </div>
-
-              {content.photos.map((photo) => (
-                <div key={photo.title} className="group relative rounded-lg border border-border overflow-hidden" style={{ aspectRatio: "4/3" }}>
-                  <Image src={photo.src} alt={photo.title} fill className="object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
-                  <div className="absolute bottom-0 left-0 right-0 bg-background/90 p-3">
-                    <p className="text-foreground font-semibold text-sm">{photo.title}</p>
-                    <p className="text-muted-foreground text-xs mt-0.5">{photo.sub}</p>
+            <h2 className={cn(H2, "mb-8")}>{content.photosHeading}</h2>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-4">
+              {[content.featuredPhoto, ...content.photos].map((photo, i) => (
+                <figure key={photo.title} className={cn("group flex flex-col", i === 0 && "col-span-2 row-span-2")}>
+                  <div className={cn("relative overflow-hidden rounded-lg", i === 0 ? "aspect-[4/3] lg:aspect-auto lg:flex-1" : "aspect-[4/3]")}>
+                    <Image src={photo.src} alt={photo.title} fill sizes={i === 0 ? "(min-width: 1024px) 600px, 100vw" : "(min-width: 1024px) 300px, 50vw"} className="object-cover transition-transform duration-200 group-hover:scale-[1.02]" />
                   </div>
-                </div>
+                  <figcaption className="mt-2 text-sm">
+                    <span className="block font-semibold text-foreground">{photo.title}</span>
+                    <span className="block text-muted-foreground">{photo.sub}</span>
+                  </figcaption>
+                </figure>
               ))}
             </div>
           </div>
@@ -343,24 +265,16 @@ export default function Home({ content, programs }: { content: HomeContent; prog
         {/* ══ VALUES ════════════════════════════════════════ */}
         <section className="w-full section-shell">
           <div className="app-container">
-            <div className="mb-10 max-w-xl">
-              <p className="eyebrow mb-2">What we stand for</p>
-              <h2 className="font-display text-3xl sm:text-4xl font-bold text-foreground text-balance leading-tight">
-                {content.valuesHeading}
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <h2 className={cn(H2, "mb-10 max-w-2xl")}>{content.valuesHeading}</h2>
+            <div className="grid grid-cols-1 gap-x-12 md:grid-cols-2">
               {content.values.map(({ icon, title, description }, i) => {
                 const Icon = iconFor(icon)
                 return (
-                  <div key={i} className="flex gap-4 p-6 rounded-lg border border-border bg-card">
-                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
-                      <Icon className="h-5 w-5 text-primary" />
-                    </div>
+                  <div key={i} className="flex gap-4 border-t border-border py-6">
+                    <Icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
                     <div>
-                      <h3 className="font-display font-bold text-foreground mb-1.5">{title}</h3>
-                      <p className="text-muted-foreground text-sm leading-relaxed">{description}</p>
+                      <h3 className="mb-1 font-display text-base font-bold text-foreground">{title}</h3>
+                      <p className="text-base leading-relaxed text-muted-foreground">{description}</p>
                     </div>
                   </div>
                 )
@@ -369,34 +283,18 @@ export default function Home({ content, programs }: { content: HomeContent; prog
           </div>
         </section>
 
-        {/* ══ JOIN CTA — flat band ══════════════════════════ */}
-        <section className="w-full section-shell bg-background">
-          <div className="app-container">
-            <div className="rounded-lg border border-border bg-primary px-10 py-14 md:px-16 md:py-20">
-              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-10">
-                <div className="space-y-4 max-w-xl">
-                  <h2 className="font-display text-3xl sm:text-4xl font-bold text-white leading-tight text-balance">
-                    {content.joinHeading}
-                  </h2>
-                  <p className="text-white/75 text-lg leading-relaxed">
-                    {content.joinSubtitle}
-                  </p>
-                  <div className="flex flex-wrap gap-4 pt-2">
-                    <Link
-                      href={content.joinPrimaryHref}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-semibold text-primary transition-all hover:-translate-y-px hover:bg-white/90 active:translate-y-0 sm:w-auto"
-                    >
-                      {content.joinPrimaryLabel}
-                    </Link>
-                    <Link
-                      href={content.joinSecondaryHref}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-white/40 px-5 py-3 text-sm font-semibold text-white transition-all hover:-translate-y-px hover:bg-white/10 active:translate-y-0 sm:w-auto"
-                    >
-                      {content.joinSecondaryLabel} <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  </div>
-                </div>
-              </div>
+        {/* ══ JOIN ═══════════════════════════════════════════ */}
+        <section className="w-full bg-[#005ca8] py-20 text-center text-white sm:py-28">
+          <div className="app-container flex flex-col items-center">
+            <h2 className="max-w-3xl font-display text-3xl font-bold leading-tight text-balance text-white sm:text-4xl">{content.joinHeading}</h2>
+            <p className="mt-4 max-w-[58ch] text-base leading-relaxed text-white/90">{content.joinSubtitle}</p>
+            <div className="mt-8 flex flex-col items-center gap-x-6 gap-y-2 sm:flex-row">
+              <Link href={content.joinPrimaryHref} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-white px-5 py-3 text-sm font-semibold text-[#005ca8] transition-colors hover:bg-white/90">
+                {content.joinPrimaryLabel}
+              </Link>
+              <Link href={content.joinSecondaryHref} className="inline-flex min-h-11 items-center gap-2 text-base font-semibold text-white underline-offset-4 hover:underline">
+                {content.joinSecondaryLabel} <ArrowRight className="h-4 w-4" />
+              </Link>
             </div>
           </div>
         </section>

@@ -17,7 +17,6 @@ export function OpeningsSection({ openings, loading }: { openings: PublicOpening
       <div className="app-container">
         <div className="mb-10 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
           <div>
-            <p className="eyebrow mb-2">Careers &amp; internships</p>
             <h2 id="openings-heading" className="font-display text-3xl font-bold leading-tight text-foreground sm:text-4xl">
               Work with FOSS Andhra.
             </h2>
@@ -29,7 +28,7 @@ export function OpeningsSection({ openings, loading }: { openings: PublicOpening
             <Link href="/careers" className="cta-primary">
               View all openings <ArrowRight className="h-4 w-4" />
             </Link>
-            <Link href="/membership" className="cta-secondary">
+            <Link href="/membership" className="inline-flex min-h-11 items-center px-2 text-base font-semibold text-primary underline-offset-4 hover:underline">
               Join FOSStar
             </Link>
           </div>
@@ -61,17 +60,11 @@ export function OpeningsSection({ openings, loading }: { openings: PublicOpening
               <li key={o.id}>
                 <Link href={`/careers/${o.slug}`} className="group block h-full">
                   <div className="h-full rounded-lg border border-border bg-card p-5 transition-colors group-hover:border-primary/40">
-                    <div className="mb-3 flex flex-wrap items-center gap-2">
-                      <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
-                        {typeLabel(o.type)}
-                      </span>
-                      {requiresMembership(o.type) && (
-                        <span className="rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground">
-                          FOSStar members
-                        </span>
-                      )}
-                    </div>
-                    <h3 className="font-display text-[1.05rem] font-bold text-foreground">{o.title}</h3>
+                    <h3 className="font-display text-base font-bold text-foreground">{o.title}</h3>
+                    <p className="mt-1 text-sm text-primary">
+                      {typeLabel(o.type)}
+                      {requiresMembership(o.type) && " for FOSStar members"}
+                    </p>
                     {o.summary && <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{o.summary}</p>}
                     <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-1">
