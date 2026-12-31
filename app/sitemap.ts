@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic"
 
 const baseUrl = "https://fossap.in"
 const publicPaths = [
-  "", "/about", "/programs", "/events", "/blog", "/contact", "/membership",
+  "", "/about", "/programs", "/events", "/telugutribe", "/blog", "/contact", "/membership",
   "/careers", "/internships", "/faq", "/gallery", "/clubs", "/chapters", "/learn", "/te",
   "/contribute", "/contribute/donate", "/contribute/sponsor", "/contribute/volunteer",
   "/privacy-policy", "/terms-of-service", "/refund-policy",

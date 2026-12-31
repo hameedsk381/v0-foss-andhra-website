@@ -28,6 +28,12 @@ To build Andhra Pradesh's open source layer — empowering students to contribut
 - Public Welfare: technology built for society, not shareholders — aligned with India's DPI ethos
 - Offline First: tools that work on low-end Android and 2G, because rural AP cannot wait
 
+## Our projects
+
+### TeluguTribe — Telugu events and clubs
+A platform built by the FOSS Andhra Foundation for Telugu people to find events, join clubs, volunteer and host. Open in Vijayawada, Hyderabad and Dallas.
+https://telugutribe.com | https://fossap.in/telugutribe
+
 ## Programs
 
 ### FOSStar — Membership Network

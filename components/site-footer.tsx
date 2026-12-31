@@ -8,6 +8,7 @@ const footerLinks = {
   about: [
     { label: "About Us", href: "/about" },
     { label: "Events", href: "/events" },
+    { label: "TeluguTribe", href: "/telugutribe" },
     { label: "Gallery", href: "/gallery" },
     { label: "Blog", href: "/blog" },
     { label: "Careers", href: "/careers" },

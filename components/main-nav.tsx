@@ -40,6 +40,7 @@ const navItems = [
 ]
 
 const moreItems = [
+  { title: "TeluguTribe", href: "/telugutribe" },
   { title: "Gallery", href: "/gallery" },
   { title: "Careers", href: "/careers" },
   { title: "Contribute", href: "/contribute" },

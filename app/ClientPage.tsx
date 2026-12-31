@@ -23,6 +23,7 @@ import { useOpenings } from "@/components/home/use-openings"
 import { OpeningsSection } from "@/components/home/openings-section"
 import { OpeningsPopup } from "@/components/home/openings-popup"
 import { TaglineReveal } from "@/components/tagline-reveal"
+import { TeluguTribeSection } from "@/components/home/telugutribe-section"
 
 /* ── Icon resolver (content stores icon names as strings) ─ */
 
@@ -138,6 +139,9 @@ export default function Home({ content, programs }: { content: HomeContent; prog
             </div>
           </section>
         )}
+
+        {/* ══ OUR PROJECT — TeluguTribe ══════════════════════ */}
+        <TeluguTribeSection />
 
         {/* ══ OPENINGS — careers & internships ═══════════════ */}
         <OpeningsSection openings={openings} loading={openingsLoading} />
